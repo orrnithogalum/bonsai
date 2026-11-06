@@ -39,6 +39,9 @@ void Scanner::snapshot() {
     auto config = Config::get();
     if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) return;
 
+    // Never replace the saved sizes with the ones of an interrupted scan
+    if(!this->completed) return;
+
     std::lock_guard<std::mutex> lock(snapshot_mutex);
 
     std::error_code ec;
@@ -132,7 +135,11 @@ void Scanner::scan() {
     Walker walker(tree, done, std::max(0, Config::get().SCANNER_THREADS));
     walker.run();
 
+    // Stopped before the end
+    if (this->done) return;
+
     loadSnapshot();
+    this->completed = true;
     this->done = true;
 }
 

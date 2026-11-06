@@ -59,6 +59,9 @@ private:
     // Set when the scan has completed, or to make it stop early
     std::atomic<bool> done{false};
 
+    // Set only when the whole tree was scanned, sizes are partial otherwise
+    std::atomic<bool> completed{false};
+
     // Only one thread writes the snapshot file at a time
     std::mutex snapshot_mutex;
 };
