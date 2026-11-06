@@ -8,6 +8,7 @@ Explanation:
 - Public interface includes:
     - scan() to start scanning the root path.
     - get(path) to retrieve the total size of a directory (thread-safe).
+    - snapshot() to save the sizes to the cache, once the scan has completed.
 */
 
 #pragma once
@@ -16,7 +17,6 @@ Explanation:
 
 #include <atomic>
 #include <filesystem>
-#include <mutex>
 
 namespace fs = std::filesystem;
 
@@ -61,7 +61,4 @@ private:
 
     // Set only when the whole tree was scanned, sizes are partial otherwise
     std::atomic<bool> completed{false};
-
-    // Only one thread writes the snapshot file at a time
-    std::mutex snapshot_mutex;
 };

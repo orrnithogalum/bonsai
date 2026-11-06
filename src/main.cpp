@@ -52,7 +52,6 @@ int main(int argc, char* argv[]) {
     Scanner scanner = Scanner(default_path, db_path);
     std::thread scanner_thread([&scanner]() {
         scanner.scan();
-        scanner.snapshot();
     });
 
     // Init shared menu & pie data
@@ -236,6 +235,9 @@ int main(int argc, char* argv[]) {
     scanner_thread.join();
     menu_thread.join();
     pie_thread.join();
+
+    // Save sizes for the next run
+    scanner.snapshot();
 
     return 0;
 }

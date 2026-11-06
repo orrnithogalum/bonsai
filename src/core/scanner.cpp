@@ -42,8 +42,6 @@ void Scanner::snapshot() {
     // Never replace the saved sizes with the ones of an interrupted scan
     if(!this->completed) return;
 
-    std::lock_guard<std::mutex> lock(snapshot_mutex);
-
     std::error_code ec;
     if (this->db_path.has_parent_path()) {
         fs::create_directories(this->db_path.parent_path(), ec);
@@ -127,7 +125,6 @@ Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
         tree.node(removed_dir).removed = true;
     }
 
-    this->snapshot();
     return ScannerRemoveResult{"", false};;
 }
 
