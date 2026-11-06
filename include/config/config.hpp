@@ -254,7 +254,8 @@ private:
     }
 
     static bool parseValue(bool*, const std::string& v) {
-        return v == "true";
+        // The value can be followed by a comment
+        return v.substr(0, v.find_first_of(" \t#")) == "true";
     }
 
     static std::string parseValue(std::string*, const std::string& v) {
