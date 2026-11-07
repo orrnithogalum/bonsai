@@ -63,6 +63,14 @@ Before compiling, make sure you have:
 - `SCROLL` → navigate menu
 - `LEFT CLICK` → if promted: select button in a modal
 
+## Configuration
+
+The configuration file is created on first launch at `~/.config/bonsai/bonsai.conf`.
+
+Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
+- `ENABLE_FOLDER_SIZE_PERCENTAGES` → show the size changes
+- `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes (nothing is shown if no sizes were ever saved)
+
 ## Installation
 ### Arch Linux (AUR)
 You can install Bonsai directly from the AUR:
