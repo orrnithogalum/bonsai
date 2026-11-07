@@ -239,7 +239,7 @@ int main(int argc, char* argv[]) {
     menu_thread.join();
     pie_thread.join();
 
-    // Save sizes for the next run
+    // Save sizes for the next run (if enabled in the config)
     scanner.snapshot();
 
     return 0;

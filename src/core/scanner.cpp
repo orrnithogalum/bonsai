@@ -37,7 +37,7 @@ void Scanner::loadSnapshot() {
 
 void Scanner::snapshot() {
     auto config = Config::get();
-    if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) return;
+    if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES || !config.UPDATE_SIZES_ON_CLOSE) return;
 
     // Never replace the saved sizes with the ones of an interrupted scan
     if(!this->completed) return;

@@ -56,6 +56,7 @@ public:
     double CHART_DIM_FACTOR = 0.15;
 
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
+    bool UPDATE_SIZES_ON_CLOSE = true;
 
     /* Lazy initialization using a lambda:
     - Ensures config is loaded once at first access
@@ -301,6 +302,7 @@ private:
             {"CHART_MIN_SLICES",                    makeSetter(&Config::CHART_MIN_SLICES),                    true},
             {"CHART_DIM_FACTOR",                    makeSetter(&Config::CHART_DIM_FACTOR),                    true},
             {"ENABLE_FOLDER_SIZE_PERCENTAGES",      makeSetter(&Config::ENABLE_FOLDER_SIZE_PERCENTAGES),      true},
+            {"UPDATE_SIZES_ON_CLOSE",               makeSetter(&Config::UPDATE_SIZES_ON_CLOSE),               true},
             {"SCANNER_THREADS",                     makeSetter(&Config::SCANNER_THREADS),                     true},
         };
         return table;
