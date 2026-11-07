@@ -201,9 +201,12 @@ int main(int argc, char* argv[]) {
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
 
+    // Let the app handle Ctrl+C, so that it closes the same way as with q
+    screen.ForceHandleCtrlC(false);
+
     // Quit with q, allow sidebar resize with arrow keys
     auto app = CatchEvent(window, [&](Event event) {
-        if (event == Event::Character('q') || event == Event::Character('Q')) {
+        if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
             screen.Exit();
             return true;
         }

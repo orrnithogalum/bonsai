@@ -46,7 +46,7 @@ Before compiling, make sure you have:
 
 ### Keyboard Controls
 
-- `Q` → quit
+- `Q / CTRL+C` → quit
 - `BACKSPACE / ESCAPE` → go up a folder
 - `RETURN` → go down a folder
 - `UP / DOWN` arrows → navigate menu
