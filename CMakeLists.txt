@@ -4,6 +4,11 @@ project(bonsai VERSION 2.2.1)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Can be overridden with -DBONSAI_VERSION, for pre-releases like 1.2.0-rc1
+if(NOT DEFINED BONSAI_VERSION)
+    set(BONSAI_VERSION ${PROJECT_VERSION})
+endif()
+
 include(FetchContent)
 
 FetchContent_Declare(
@@ -50,6 +55,10 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 add_executable(bonsai ${SRC})
 add_dependencies(bonsai generate_bonsai_conf_header)
+
+target_compile_definitions(bonsai PRIVATE
+    BONSAI_VERSION="${BONSAI_VERSION}"
+)
 
 target_compile_options(bonsai PRIVATE
     $<$<CONFIG:Release>:-O3>
