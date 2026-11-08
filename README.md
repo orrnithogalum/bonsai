@@ -91,7 +91,7 @@ paru -S bonsai
 
 ### Other Linux distributions
 
-Build manually from source:
+Download the latest binary from the [releases](https://github.com/orrnithogalum/bonsai/releases), or build manually from source:
 ```bash
 git clone https://github.com/orrnithogalum/bonsai.git
 
