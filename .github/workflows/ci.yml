@@ -1,0 +1,105 @@
+name: CI
+
+# Every push to master gets compiled. If it breaks, you hear about it.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+# A new push to the same branch cancels the previous, still-running build.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.build_type }})
+    runs-on: ubuntu-latest
+
+    # Debian 12, not the runner's own Ubuntu 24.04, and not Ubuntu 22.04:
+    #   glibc 2.36 - old enough for Debian 12+, Mint 22+, Ubuntu 24.04+, Arch
+    #   vim 9.0    - so xxd supports -n
+    container:
+      image: debian:12
+
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      DEBIAN_FRONTEND: noninteractive
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+
+    steps:
+      # git has to exist before actions/checkout runs.
+      - name: Install system packages
+        run: |
+          set -eux
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git \
+            build-essential cmake ninja-build ccache pkg-config xxd
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Mark workspace as safe for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Restore dependency sources
+        uses: actions/cache@v6
+        with:
+          path: .deps
+          key: deps-bookworm-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: deps-bookworm-
+
+      - name: Restore compiler cache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-bookworm-${{ matrix.build_type }}-${{ github.sha }}
+          restore-keys: ccache-bookworm-${{ matrix.build_type }}-
+
+      - name: Configure
+        run: |
+          cmake -B build -S . -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DFETCHCONTENT_BASE_DIR="$GITHUB_WORKSPACE/.deps"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Check the binary runs and finds its libraries
+        run: |
+          set -eux
+          ldd build/bonsai
+          ./build/bonsai --version
+
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats
+
+      - name: Upload binary
+        if: matrix.build_type == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bonsai-${{ github.sha }}
+          path: build/bonsai
+          retention-days: 14
+
+      # Optional. Only fires if you set the DISCORD_WEBHOOK secret.
+      - name: Notify Discord on failure
+        if: failure() && env.DISCORD_WEBHOOK != ''
+        run: |
+          curl -sf -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" <<EOF
+          {"content": "❌ CI failed on \`${{ github.ref_name }}\` (${{ matrix.build_type }})\n${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
+          EOF
