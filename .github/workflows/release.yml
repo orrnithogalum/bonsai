@@ -3,6 +3,9 @@ name: Release
 # You decide the version. Tag it locally, push the tag, and CI builds, packages
 # and uploads. Nothing is released without you asking for it.
 #
+# The version must match the one in CMakeLists.txt, so that building from the
+# sources (AUR, nixpkgs...) gives the same version. Bump it there first.
+#
 #   git tag -a v1.2.0 -m "Queue reordering, MPRIS seek fixes"
 #   git push origin v1.2.0
 #
@@ -72,6 +75,17 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Check that CMakeLists.txt has the same version
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -eu
+          project="$(sed -nE 's/^project\(bonsai VERSION ([0-9.]+)\)$/\1/p' CMakeLists.txt)"
+          if [ "${VERSION%%-*}" != "$project" ]; then
+            echo "::error::Releasing $VERSION, but CMakeLists.txt says '$project'. Update it first."
+            exit 1
+          fi
 
       - name: Mark workspace as safe for git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
