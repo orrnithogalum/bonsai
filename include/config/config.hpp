@@ -11,7 +11,7 @@ Explanation:
 
 #pragma once
 
-#include <gen/defaults.hpp> // <> so that only the build directory is searched
+#include <gen/defaults.hpp>
 
 #include <ftxui/component/component.hpp>
 
