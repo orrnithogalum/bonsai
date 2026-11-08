@@ -44,6 +44,12 @@ Before compiling, make sure you have:
 
 ## Usage
 
+```bash
+bonsai             # scan the current directory
+bonsai <path>      # scan another directory
+bonsai --version   # print the version
+```
+
 ### Keyboard Controls
 
 - `Q / CTRL+C` → quit
