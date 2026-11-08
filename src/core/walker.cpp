@@ -41,7 +41,7 @@ constexpr unsigned MAX_THREADS = 256;
 
 }
 
-Walker::Walker(DirTree& _tree, const std::atomic<bool>& _stop, unsigned threads) : tree(_tree), stop(_stop), seen(SEEN_BUCKETS) {
+Walker::Walker(DirTree& _tree, const std::atomic<bool>& _running, unsigned threads) : tree(_tree), running(_running), seen(SEEN_BUCKETS) {
     if (threads == 0)
         threads = std::min(std::max(1u, std::thread::hardware_concurrency()) * AUTO_THREADS_PER_CORE, MAX_AUTO_THREADS);
 
@@ -145,7 +145,7 @@ void Walker::work(unsigned self) {
             idle = 0;
 
             // Once stopped, tasks are only drained so every thread sees `pending` reach zero
-            if (!stop.load(std::memory_order_relaxed))
+            if (running.load(std::memory_order_relaxed))
                 visit(task, self, scratch);
 
             pending.fetch_sub(1);
@@ -182,8 +182,8 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
     uint32_t dir_count = 0;
     scratch.names.clear();
 
-    // A huge directory takes many rounds, so the stop flag is checked on each of them
-    while (!stop.load(std::memory_order_relaxed)) {
+    // A huge directory takes many rounds, so the running flag is checked on each of them
+    while (running.load(std::memory_order_relaxed)) {
         const long length = syscall(SYS_getdents64, fd, scratch.entries.data(), scratch.entries.size());
 
         if (length < 0 && errno == EINTR)

@@ -40,7 +40,7 @@ public:
 
     void scan();
     void stop();
-    bool isDone();
+    bool isRunning();
 
     void snapshot();
     void loadSnapshot();
@@ -56,8 +56,8 @@ private:
 
     DirTree tree;
 
-    // Set when the scan has completed, or to make it stop early
-    std::atomic<bool> done{false};
+    // Cleared when the scan has completed, or to make it stop early
+    std::atomic<bool> running{true};
 
     // Set only when the whole tree was scanned, sizes are partial otherwise
     std::atomic<bool> completed{false};

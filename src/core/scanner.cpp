@@ -82,7 +82,7 @@ uint64_t Scanner::getSnapped(const fs::path& path) {
 }
 
 Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
-    if (!this->done) {
+    if (this->running) {
         return ScannerRemoveResult{"Scanner hasn't completed yet.", true};
     }
 
@@ -129,21 +129,21 @@ Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
 }
 
 void Scanner::scan() {
-    Walker walker(tree, done, std::max(0, Config::get().SCANNER_THREADS));
+    Walker walker(tree, running, std::max(0, Config::get().SCANNER_THREADS));
     walker.run();
 
     // Stopped before the end
-    if (this->done) return;
+    if (!this->running) return;
 
     loadSnapshot();
     this->completed = true;
-    this->done = true;
+    this->running = false;
 }
 
 void Scanner::stop() {
-    this->done = true;
+    this->running = false;
 }
 
-bool Scanner::isDone() {
-    return this->done;
+bool Scanner::isRunning() {
+    return this->running;
 }

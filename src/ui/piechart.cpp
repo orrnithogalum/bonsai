@@ -195,7 +195,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
         }
 
         // Read before any size: if the scan is done at this point, every size read below is final
-        bool scan_done = scanner->isDone();
+        bool scan_running = scanner->isRunning();
 
         // Get size of current dir
         uint64_t root_size = scanner->get(current_path);
@@ -209,7 +209,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
           The pie then showed the entries of the previous directory until the next key press
         */
         if(!sel_changed || entries_from_scan || current_path != entries_path){
-            entries_from_scan = !scan_done;
+            entries_from_scan = scan_running;
             entries_path = current_path;
             entries.clear();
 
@@ -323,7 +323,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             - Ftxui has cell buffer when rendering so 1rst render takes a long time with 4 rings (lots of cell updates)
             - 4 ring piechart is completed only on scan completion
             */
-            if(entry.depth >= 2 && !scanner->isDone()) {
+            if(entry.depth >= 2 && scanner->isRunning()) {
                 continue;
             }
 
@@ -413,13 +413,13 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
         - Probably caused by a desync between menu and pie threads? idk.
         - This forces a single extra pass/iteration (recompute everything on the first scan complete)
         */
-        if(passes == 0 && scanner->isDone()) {
+        if(passes == 0 && !scanner->isRunning()) {
             passes++;
             continue;
         }
 
         // Sleep until woken up or keep going if scanner hasn't completed
-        if(!scanner->isDone()) {
+        if(scanner->isRunning()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             continue;
         }
@@ -499,7 +499,7 @@ Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* sca
             c.DrawText((w / 2 - label.size() / 2) - 4, h / 2, label);
 
             // Scanner status
-            if(!scanner->isDone()) {
+            if(scanner->isRunning()) {
                 c.DrawText(w  - 21, 0, "Scanning...", [](Cell& c) { c.foreground_color = Color::White; });
             }
 

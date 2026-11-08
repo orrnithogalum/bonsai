@@ -27,9 +27,9 @@ Explanation:
 class Walker {
 public:
     // threads == 0 picks a count from the number of CPU cores
-    Walker(DirTree& _tree, const std::atomic<bool>& _stop, unsigned threads);
+    Walker(DirTree& _tree, const std::atomic<bool>& _running, unsigned threads);
 
-    // Scans the whole tree. Returns when every directory was visited, or once `stop` is set.
+    // Scans the whole tree. Returns when every directory was visited, or once `running` is cleared.
     void run();
 
 private:
@@ -92,7 +92,7 @@ private:
     static bool isSkippedFs(int fd);
 
     DirTree& tree;
-    const std::atomic<bool>& stop;
+    const std::atomic<bool>& running;
 
     std::vector<Queue> queues;
     std::vector<SeenBucket> seen;

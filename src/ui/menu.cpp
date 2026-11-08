@@ -91,7 +91,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         screen->PostEvent(Event::Custom);
 
         // Sleep until woken up or keep going until scanner has completed
-        if(!scanner->isDone()) {
+        if(scanner->isRunning()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             continue;
         }
