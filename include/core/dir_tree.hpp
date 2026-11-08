@@ -76,7 +76,7 @@ public:
     void path(uint32_t id, std::string& out) const;
 
     // Calls fn(path, node) for every directory, parents before children.
-    void forEach(const std::function<void(const std::string&, const Node&)>& fn) const;
+    void forEach(const std::function<void(const std::string&, Node&)>& fn) const;
 
     uint32_t count() const;
 

@@ -218,6 +218,20 @@ int main(int argc, char* argv[]) {
             return true;
         }
 
+        // Save sizes right now, whatever UPDATE_SIZES_ON_CLOSE is (ignored while scanning)
+        if((event == Event::Character('s') || event == Event::Character('S')) && !show_confirm_modal && !show_error_modal) {
+            scanner.snapshot();
+
+            {
+                // Wake up menu to refresh the percentages
+                std::lock_guard<std::mutex> lock(data->cv_mutex);
+                data->menu_path_changed = true;
+            }
+
+            data->cv.notify_all();
+            return true;
+        }
+
         if(event == Event::ArrowRight && !show_confirm_modal && !show_error_modal) {
             config.SIDEBAR_WIDTH += 1;
             return true;
@@ -246,8 +260,10 @@ int main(int argc, char* argv[]) {
     menu_thread.join();
     pie_thread.join();
 
-    // Save sizes for the next run (if enabled in the config)
-    scanner.snapshot();
+    // Save sizes for the next run
+    if(config.UPDATE_SIZES_ON_CLOSE) {
+        scanner.snapshot();
+    }
 
     return 0;
 }

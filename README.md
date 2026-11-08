@@ -61,6 +61,7 @@ bonsai --version   # print the version
 - `RETURN` → if prompted: select button in a modal
 - `RIGHT / LEFT` arrows → if prompted: navigate modal buttons
 - `SUPPR` → delete the selected file / folder
+- `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 
 ### Mouse Controls
 > [!WARNING]
@@ -75,7 +76,7 @@ The configuration file is created on first launch at `~/.config/bonsai/bonsai.co
 
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `ENABLE_FOLDER_SIZE_PERCENTAGES` → show the size changes
-- `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes (nothing is shown if no sizes were ever saved)
+- `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
 
 ## Installation
 ### Arch Linux (AUR)

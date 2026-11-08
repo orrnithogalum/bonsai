@@ -202,7 +202,7 @@ void DirTree::path(uint32_t id, std::string& out) const {
     }
 }
 
-void DirTree::forEach(const std::function<void(const std::string&, const Node&)>& fn) const {
+void DirTree::forEach(const std::function<void(const std::string&, Node&)>& fn) const {
     struct Frame {
         uint32_t id;
         size_t path_length; // Length of the parent's path
@@ -218,7 +218,7 @@ void DirTree::forEach(const std::function<void(const std::string&, const Node&)>
         const Frame frame = stack.back();
         stack.pop_back();
 
-        const Node& dir = node(frame.id);
+        Node& dir = node(frame.id);
         if (dir.removed.load(std::memory_order_relaxed))
             continue;
 
