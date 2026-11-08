@@ -12,6 +12,7 @@
 #include <filesystem>
 
 #include <iostream>
+#include <string>
 #include <unistd.h>
 #include <thread>
 #include <pwd.h>
@@ -30,6 +31,12 @@ namespace fs = std::filesystem;
 
 int main(int argc, char* argv[]) {
     using namespace ftxui;
+
+    // Print the version and quit, before touching the config or the terminal
+    if(argc > 1 && (std::string(argv[1]) == "--version" || std::string(argv[1]) == "-v")) {
+        std::cout << "bonsai " << BONSAI_VERSION << std::endl;
+        return 0;
+    }
 
     auto config = Config::get();
     auto screen = ScreenInteractive::Fullscreen();
