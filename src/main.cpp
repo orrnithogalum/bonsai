@@ -1,5 +1,6 @@
 #include "../include/ui/modal_confirm.hpp"
 #include "../include/ui/modal_error.hpp"
+#include "../include/ui/modal_save.hpp"
 #include "../include/config/config.hpp"
 #include "../include/core/app_data.hpp"
 #include "../include/core/scanner.hpp"
@@ -71,13 +72,15 @@ int main(int argc, char* argv[]) {
     data->path = std::make_shared<std::string>(default_path);
     data->selected = std::make_shared<int>(0);
 
-    /* Init confirm & error modals
+    /* Init confirm, error & save modals
     - Allow quitting modal with button
     - Allow quitting modal with escape key
     */
     bool show_confirm_modal = false;
     bool show_error_modal = false;
+    bool show_save_modal = false;
     Scanner::ScannerRemoveResult result = Scanner::ScannerRemoveResult{"", false};
+    Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
 
     auto confirm_modal = BonsaiModalConfirm::confirm(
         [data, &scanner, &result, &show_confirm_modal, &show_error_modal](){
@@ -128,6 +131,21 @@ int main(int argc, char* argv[]) {
     error_modal = CatchEvent(error_modal, [&show_error_modal](Event event) {
         if(event == Event::Escape) {
             show_error_modal = false;
+            return true;
+        }
+
+        return false;
+    });
+
+    auto save_modal = BonsaiModalSave::save(save_result,
+        [&show_save_modal](){
+            show_save_modal = false;
+        }
+    );
+
+    save_modal = CatchEvent(save_modal, [&show_save_modal](Event event) {
+        if(event == Event::Escape) {
+            show_save_modal = false;
             return true;
         }
 
@@ -207,20 +225,24 @@ int main(int argc, char* argv[]) {
 
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
+    window |= Modal(save_modal, &show_save_modal);
 
     // Let the app handle Ctrl+C, so that it closes the same way as with q
     screen.ForceHandleCtrlC(false);
 
     // Quit with q, allow sidebar resize with arrow keys
     auto app = CatchEvent(window, [&](Event event) {
+        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal;
+
         if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
             screen.Exit();
             return true;
         }
 
-        // Save sizes right now, whatever UPDATE_SIZES_ON_CLOSE is (ignored while scanning)
-        if((event == Event::Character('s') || event == Event::Character('S')) && !show_confirm_modal && !show_error_modal) {
-            scanner.snapshot();
+        // Save sizes right now, whatever UPDATE_SIZES_ON_CLOSE is
+        if((event == Event::Character('s') || event == Event::Character('S')) && !modal_open) {
+            save_result = scanner.snapshot();
+            show_save_modal = true;
 
             {
                 // Wake up menu to refresh the percentages
@@ -232,12 +254,12 @@ int main(int argc, char* argv[]) {
             return true;
         }
 
-        if(event == Event::ArrowRight && !show_confirm_modal && !show_error_modal) {
+        if(event == Event::ArrowRight && !modal_open) {
             config.SIDEBAR_WIDTH += 1;
             return true;
         }
 
-        if(event == Event::ArrowLeft && !show_confirm_modal && !show_error_modal) {
+        if(event == Event::ArrowLeft && !modal_open) {
             config.SIDEBAR_WIDTH -= 1;
             return true;
         }
