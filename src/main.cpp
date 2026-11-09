@@ -76,7 +76,7 @@ int main(int argc, char* argv[]) {
     - Allow quitting modal with button
     - Allow quitting modal with escape key
     */
-    int confirm_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
+    int confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
     bool show_confirm_modal = false;
     bool show_error_modal = false;
     bool show_save_modal = false;
@@ -162,8 +162,10 @@ int main(int argc, char* argv[]) {
     MenuOption option;
 
     auto menu_component = BonsaiMenu::menu(&screen, data, &selected, default_path, option);
-    menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &show_confirm_modal](Event event) {
+    menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &confirm_selected, &show_confirm_modal](Event event) {
         if (event == Event::Delete) {
+            // Always reopen on cancel, whatever was selected last time
+            confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
             show_confirm_modal = true;
             return true;
         }
