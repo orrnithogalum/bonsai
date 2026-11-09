@@ -2,7 +2,7 @@
 
 Component BonsaiModalSave::save(const Scanner::ScannerSnapshotResult& result, std::function<void ()> exit) {
     auto component = Container::Horizontal({
-        Button("exit", exit, ButtonOption::Ascii()) | bgcolor(Color::Default),
+        Button("exit", exit, ButtonOption::Ascii()) | bgcolor(Color::Default) | color(Color::GrayDark),
     });
 
     component |= Renderer([&result](Element inner) {
