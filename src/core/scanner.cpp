@@ -35,12 +35,16 @@ void Scanner::loadSnapshot() {
     }
 }
 
-void Scanner::snapshot() {
+Scanner::ScannerSnapshotResult Scanner::snapshot() {
     auto config = Config::get();
-    if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) return;
+    if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) {
+        return ScannerSnapshotResult{"ENABLE_FOLDER_SIZE_PERCENTAGES is disabled in the config.", true};
+    }
 
     // Never replace the saved sizes with the ones of an interrupted scan
-    if(!this->completed) return;
+    if(!this->completed) {
+        return ScannerSnapshotResult{"Scanner hasn't completed yet.", true};
+    }
 
     std::error_code ec;
     if (this->db_path.has_parent_path()) {
@@ -48,7 +52,9 @@ void Scanner::snapshot() {
     }
 
     std::ofstream out(this->db_path, std::ios::trunc);
-    if (!out.is_open()) return;
+    if (!out.is_open()) {
+        return ScannerSnapshotResult{"Can't open " + this->db_path.string(), true};
+    }
 
     tree.forEach([&out](const std::string& path, const DirTree::Node& dir) {
         uint64_t size = dir.size.load(std::memory_order_relaxed);
@@ -60,12 +66,16 @@ void Scanner::snapshot() {
     });
 
     out.close();
-    if (!out) return;
+    if (!out) {
+        return ScannerSnapshotResult{"Can't write to " + this->db_path.string(), true};
+    }
 
     // The saved sizes are now the ones to compare to
     tree.forEach([](const std::string&, DirTree::Node& dir) {
         dir.snapped.store(dir.size.load(std::memory_order_relaxed), std::memory_order_relaxed);
     });
+
+    return ScannerSnapshotResult{"", false};
 }
 
 uint64_t Scanner::get(const fs::path& path) {

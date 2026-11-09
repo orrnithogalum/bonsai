@@ -30,6 +30,14 @@ public:
         bool failed;
     };
 
+    /* ScannerSnapshotResult
+    - Tells if the sizes were saved, and why if they weren't
+    */
+    struct ScannerSnapshotResult {
+        std::string reason;
+        bool failed;
+    };
+
     struct SnapshotDiff {
         uint64_t old_size;
         uint64_t new_size;
@@ -42,7 +50,7 @@ public:
     void stop();
     bool isRunning();
 
-    void snapshot();
+    ScannerSnapshotResult snapshot();
     void loadSnapshot();
 
     ScannerRemoveResult remove(const fs::path& path);
