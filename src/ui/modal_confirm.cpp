@@ -1,10 +1,10 @@
 #include "../../include/ui/modal_confirm.hpp"
 
-Component BonsaiModalConfirm::confirm(std::function<void ()> action, std::function<void ()> exit) {
+Component BonsaiModalConfirm::confirm(std::function<void ()> action, std::function<void ()> exit, int* selected) {
     auto component = Container::Horizontal({
         Button("confirm", action, ButtonOption::Ascii()) | bgcolor(Color::Default) | color(Color::SpringGreen2),
         Button("cancel", exit, ButtonOption::Ascii()) | bgcolor(Color::Default) | color(Color::IndianRed),
-    });
+    }, selected);
 
     component |= Renderer([&](Element inner) {
         return vbox({

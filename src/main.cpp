@@ -76,6 +76,7 @@ int main(int argc, char* argv[]) {
     - Allow quitting modal with button
     - Allow quitting modal with escape key
     */
+    int confirm_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
     bool show_confirm_modal = false;
     bool show_error_modal = false;
     bool show_save_modal = false;
@@ -110,7 +111,8 @@ int main(int argc, char* argv[]) {
         },
         [&]{
             show_confirm_modal = false;
-        }
+        },
+        &confirm_selected
     );
 
     confirm_modal = CatchEvent(confirm_modal, [&show_confirm_modal](Event event) {
