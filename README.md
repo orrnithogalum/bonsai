@@ -60,6 +60,7 @@ bonsai --version   # print the version
 - `ESCAPE` → if prompted: exit a modal
 - `RETURN` → if prompted: select button in a modal
 - `RIGHT / LEFT` arrows → if prompted: navigate modal buttons
+- `Y / N` → if prompted to delete: confirm / cancel
 - `SUPPR` → delete the selected file / folder
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 
