@@ -33,6 +33,7 @@ namespace fs = std::filesystem;
 
 class BonsaiMenu {
 public:
-    static Component menu(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, const fs::path& default_path, MenuOption options);
+    // `sidebar_width` is read on every render, so it must outlive the component
+    static Component menu(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, const int* sidebar_width, const fs::path& default_path, MenuOption options);
     static void worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path);
 };

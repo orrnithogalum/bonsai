@@ -159,7 +159,7 @@ int main(int argc, char* argv[]) {
     */
     MenuOption option;
 
-    auto menu_component = BonsaiMenu::menu(&screen, data, &selected, default_path, option);
+    auto menu_component = BonsaiMenu::menu(&screen, data, &selected, &config.SIDEBAR_WIDTH, default_path, option);
     menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &show_confirm_modal](Event event) {
         if (event == Event::Delete) {
             show_confirm_modal = true;

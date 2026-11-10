@@ -177,7 +177,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
     }
 }
 
-Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, const fs::path& default_path, MenuOption options) {
+Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, const int* sidebar_width, const fs::path& default_path, MenuOption options) {
 
     // Selected or unselected colors
     options.entries_option.animated_colors.foreground = AnimatedColorOption{
@@ -189,7 +189,7 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
     auto terminal_rows = std::make_shared<int>(Terminal::Size().dimy);
 
     // Plot one column of the entry data on its menu in a nice way
-    auto transform = [data, selected, terminal_rows](AppData::BonsaiMenuColumn column, const EntryState& entry_state) {
+    auto transform = [data, selected, sidebar_width, terminal_rows](AppData::BonsaiMenuColumn column, const EntryState& entry_state) {
         /* Performance:
         - FTXUI's Menu builds the element of every entry on every frame, not only of the ones on screen
         - With thousands of entries, building and laying out all these rows is what makes scrolling lag
@@ -205,21 +205,21 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         const bool is_selected = entry_state.active;
         const Config& config = Config::get();
 
-        const int sidebar_width = config.SIDEBAR_WIDTH;
+        const int width = std::max(0, *sidebar_width);
 
         Element cell;
         switch (column) {
             case AppData::COLUMN_NAME:
-                cell = text(" " + iconText(item, is_selected) + " " + FormatUtils::trimSuffix(item.cells[column], sidebar_width * 0.4, "..."))
-                    | size(WIDTH, EQUAL, sidebar_width * 0.5);
+                cell = text(" " + iconText(item, is_selected) + " " + FormatUtils::trimSuffix(item.cells[column], width * 0.4, "..."))
+                    | size(WIDTH, EQUAL, width * 0.5);
                 break;
             case AppData::COLUMN_GROWTH:
                 cell = hbox({filler(), text(item.cells[column])})
                     | color(item.size > item.snapped_size ? config.growthColor() : config.shrinkColor())
-                    | size(WIDTH, EQUAL, sidebar_width * 0.2);
+                    | size(WIDTH, EQUAL, width * 0.2);
                 break;
             default:
-                cell = hbox({filler(), text(item.cells[column])}) | color(Color::GrayDark) | size(WIDTH, EQUAL, sidebar_width * 0.2);
+                cell = hbox({filler(), text(item.cells[column])}) | color(Color::GrayDark) | size(WIDTH, EQUAL, width * 0.2);
                 break;
         }
 
