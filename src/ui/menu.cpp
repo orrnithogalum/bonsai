@@ -74,6 +74,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         if (!fs::equivalent(current_path, default_path)) {
             new_labels.push_back("..");
             new_entries.push_back(AppData::BonsaiMenuEntry{0, 0, "..", "", true});
+            new_entries.back().cells[AppData::COLUMN_NAME] = "..";
         }
 
         try {
@@ -84,6 +85,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 AppData::BonsaiMenuEntry item;
                 item.path = entry.path().string();
                 item.label = entry.path().filename().string();
+                item.cells[AppData::COLUMN_NAME] = item.label;
                 item.is_dir = entry.is_directory();
 
                 std::error_code link_ec;
@@ -121,6 +123,9 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
 
             // Push the sorted data in the two array, in sync.
             for (auto& item : unsorted_entries) {
+                item.cells[AppData::COLUMN_GROWTH] = growthText(item);
+                item.cells[AppData::COLUMN_SIZE] = FormatUtils::toReadableShort(item.size);
+
                 new_labels.push_back(item.label);
                 new_entries.push_back(std::move(item));
             }
@@ -198,15 +203,15 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         }
 
         auto row = hbox({
-            text(" " + icon_str + " " + FormatUtils::trimSuffix(item.label, Config::get().SIDEBAR_WIDTH * 0.4, "...")) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.5),
+            text(" " + icon_str + " " + FormatUtils::trimSuffix(item.cells[AppData::COLUMN_NAME], Config::get().SIDEBAR_WIDTH * 0.4, "...")) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.5),
             filler(),
 
-            text(growthText(item)) | color(item.size > item.snapped_size ? Config::get().growthColor() : Config::get().shrinkColor()) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2),
+            text(item.cells[AppData::COLUMN_GROWTH]) | color(item.size > item.snapped_size ? Config::get().growthColor() : Config::get().shrinkColor()) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2),
             filler(),
 
             hbox(
                 filler(),
-                text(item.label == ".." ? "" : FormatUtils::toReadableShort(item.size)) | color(Color::GrayDark)
+                text(item.cells[AppData::COLUMN_SIZE]) | color(Color::GrayDark)
             ) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2)
         });
 

@@ -7,12 +7,22 @@
 #include <ftxui/screen/color.hpp>
 #include <condition_variable>
 #include <vector>
+#include <array>
+#include <string>
 #include <mutex>
 
 using namespace ftxui;
 
 class AppData {
 public:
+    // Columns of the explorer, from left to right
+    enum BonsaiMenuColumn {
+        COLUMN_NAME,
+        COLUMN_GROWTH,
+        COLUMN_SIZE,
+        COLUMN_COUNT
+    };
+
     /* BonsaiMenuEntry
     - Represents a single filesystem entry in the menu.
     - Contains:
@@ -21,6 +31,7 @@ public:
       path   → absolute filesystem path
       is_dir → whether entry is a directory (follows symlinks)
       is_symlink → whether entry itself is a symbolic link
+      cells → text displayed in each column
     */
     struct BonsaiMenuEntry {
         std::uintmax_t size;
@@ -30,6 +41,8 @@ public:
 
         bool is_dir;
         bool is_symlink = false;
+
+        std::array<std::string, COLUMN_COUNT> cells;
     };
 
     struct BonsaiPieEntry {
