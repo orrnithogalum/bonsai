@@ -12,6 +12,53 @@
 #include <sstream>
 #include <thread>
 
+namespace {
+
+// How much a directory grew or shrank since the last saved sizes, empty if it's below the threshold
+std::string growthText(const AppData::BonsaiMenuEntry& item) {
+    if (!item.is_dir || item.snapped_size == 0) {
+        return "";
+    }
+
+    const double growth =
+        (static_cast<double>(item.size) - static_cast<double>(item.snapped_size))
+        / static_cast<double>(item.snapped_size)
+        * 100.0;
+
+    if (std::abs(growth) <= Config::get().SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
+        return "";
+    }
+
+    std::ostringstream ss;
+
+    const double abs_growth = std::abs(growth);
+
+    ss << (growth > 0 ? " " : " ");
+
+    if (abs_growth >= 1'000'000'000'000.0) {
+        ss << std::fixed << std::setprecision(1)
+           << abs_growth / 1'000'000'000'000.0 << 'T';
+    } else if (abs_growth >= 1'000'000'000.0) {
+        ss << std::fixed << std::setprecision(1)
+           << abs_growth / 1'000'000'000.0 << 'B';
+    } else if (abs_growth >= 1'000'000.0) {
+        ss << std::fixed << std::setprecision(1)
+           << abs_growth / 1'000'000.0 << 'M';
+    } else if (abs_growth >= 1'000.0) {
+        ss << std::fixed << std::setprecision(1)
+           << abs_growth / 1'000.0 << 'k';
+    } else {
+        ss << std::fixed << std::setprecision(1)
+           << abs_growth;
+    }
+
+    ss << '%';
+
+    return ss.str();
+}
+
+}
+
 void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path) {
     while (true) {
         std::vector<AppData::BonsaiMenuEntry> new_entries;
@@ -150,50 +197,11 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
                                    : (item.is_dir ? config.SIDEBAR_FOLDER_ICON          : config.SIDEBAR_FILE_ICON);
         }
 
-        double growth = 0.0;
-        std::string growth_str;
-
-        if (item.is_dir && item.snapped_size != 0) {
-            growth =
-                (static_cast<double>(item.size) - static_cast<double>(item.snapped_size))
-                / static_cast<double>(item.snapped_size)
-                * 100.0;
-
-            if (std::abs(growth) > config.SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
-                std::ostringstream ss;
-
-                const double abs_growth = std::abs(growth);
-
-                ss << (growth > 0 ? " " : " ");
-
-                if (abs_growth >= 1'000'000'000'000.0) {
-                    ss << std::fixed << std::setprecision(1)
-                       << abs_growth / 1'000'000'000'000.0 << 'T';
-                } else if (abs_growth >= 1'000'000'000.0) {
-                    ss << std::fixed << std::setprecision(1)
-                       << abs_growth / 1'000'000'000.0 << 'B';
-                } else if (abs_growth >= 1'000'000.0) {
-                    ss << std::fixed << std::setprecision(1)
-                       << abs_growth / 1'000'000.0 << 'M';
-                } else if (abs_growth >= 1'000.0) {
-                    ss << std::fixed << std::setprecision(1)
-                       << abs_growth / 1'000.0 << 'k';
-                } else {
-                    ss << std::fixed << std::setprecision(1)
-                       << abs_growth;
-                }
-
-                ss << '%';
-
-                growth_str = ss.str();
-            }
-        }
-
         auto row = hbox({
             text(" " + icon_str + " " + FormatUtils::trimSuffix(item.label, Config::get().SIDEBAR_WIDTH * 0.4, "...")) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.5),
             filler(),
 
-            text(item.label == ".." ? "" : growth_str) | color(growth > 0 ? Config::get().growthColor() : Config::get().shrinkColor()) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2),
+            text(growthText(item)) | color(item.size > item.snapped_size ? Config::get().growthColor() : Config::get().shrinkColor()) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2),
             filler(),
 
             hbox(
