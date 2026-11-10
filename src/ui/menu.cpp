@@ -6,6 +6,7 @@
 #include <ftxui/dom/elements.hpp>
 #include <ftxui/screen/terminal.hpp>
 #include <ftxui/screen/color.hpp>
+#include <ftxui/screen/string.hpp>
 
 #include <algorithm>
 #include <iomanip>
@@ -25,6 +26,62 @@ std::string iconText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
         return is_selected ? (item.is_dir ? config.SIDEBAR_SELECTED_FOLDER_ICON : config.SIDEBAR_SELECTED_FILE_ICON)
                            : (item.is_dir ? config.SIDEBAR_FOLDER_ICON          : config.SIDEBAR_FILE_ICON);
     }
+}
+
+std::string nameText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
+    return iconText(item, is_selected) + " " + item.cells[AppData::COLUMN_NAME];
+}
+
+// Cut a text to a width in terminal cells, never in the middle of a character
+std::string truncate(const std::string& str, int width) {
+    const std::vector<std::string> glyphs = Utf8ToGlyphs(str);
+    if (static_cast<int>(glyphs.size()) <= width) {
+        return str;
+    }
+
+    const std::string suffix = FormatUtils::trimSuffix("...", width, "");
+    int end = width - static_cast<int>(suffix.size());
+
+    // A wide character is followed by an empty glyph, don't keep only half of it
+    if (end > 0 && glyphs[end].empty()) {
+        end--;
+    }
+
+    std::string result;
+    for (int i = 0; i < end; i++) {
+        result += glyphs[i];
+    }
+
+    return result + suffix;
+}
+
+/* Share the width of the explorer between the columns:
+- From left to right, each column takes the width it needs, plus the space before it
+- So when there isn't enough room, the rightmost column shrinks until it's gone, then the one before it, etc.
+- When there is too much room, the name takes the rest
+*/
+std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppData::COLUMN_COUNT>& needed, int available) {
+    std::array<int, AppData::COLUMN_COUNT> widths{};
+
+    for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
+        if (needed[i] == 0) {
+            continue;
+        }
+
+        // Not even one cell left after the space
+        if (available < 2) {
+            break;
+        }
+
+        widths[i] = std::min(available - 1, needed[i]);
+        available -= widths[i] + 1;
+    }
+
+    if (widths[AppData::COLUMN_NAME] > 0) {
+        widths[AppData::COLUMN_NAME] += std::max(0, available);
+    }
+
+    return widths;
 }
 
 // How much a directory grew or shrank since the last saved sizes, empty if it's below the threshold
@@ -145,11 +202,26 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
 
         } catch (const fs::filesystem_error&) {}
 
+        std::array<int, AppData::COLUMN_COUNT> new_widths{};
+        for (const auto& item : new_entries) {
+            for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
+                new_widths[i] = std::max(new_widths[i], string_width(item.cells[i]));
+            }
+
+            // The name also has an icon, that changes when selected
+            new_widths[AppData::COLUMN_NAME] = std::max({
+                new_widths[AppData::COLUMN_NAME],
+                string_width(nameText(item, false)),
+                string_width(nameText(item, true))
+            });
+        }
+
         {
             // Update the menu data
             std::lock_guard<std::mutex> lock(data->menu_mutex);
             data->menu_entries->swap(new_entries);
             data->menu_labels->swap(new_labels);
+            data->menu_widths = new_widths;
         }
 
         // Update render and sleep if scan is finished or new path
@@ -185,11 +257,15 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         .active = Color::Default
     };
 
-    // Height of the terminal in rows, refreshed once per frame (see the Renderer at the end)
-    auto terminal_rows = std::make_shared<int>(Terminal::Size().dimy);
+    // Height of the terminal in rows and width of the columns, refreshed once per frame (see the Renderer at the end)
+    struct Layout {
+        int terminal_rows = 0;
+        std::array<int, AppData::COLUMN_COUNT> widths{};
+    };
+    auto layout = std::make_shared<Layout>();
 
     // Plot one column of the entry data on its menu in a nice way
-    auto transform = [data, selected, sidebar_width, terminal_rows](AppData::BonsaiMenuColumn column, const EntryState& entry_state) {
+    auto transform = [data, selected, layout](AppData::BonsaiMenuColumn column, const EntryState& entry_state) {
         /* Performance:
         - FTXUI's Menu builds the element of every entry on every frame, not only of the ones on screen
         - With thousands of entries, building and laying out all these rows is what makes scrolling lag
@@ -197,7 +273,7 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
           the selection than the height of the terminal can't be visible
         - These entries get an empty line instead: same height, so the scrolling doesn't change
         */
-        if (std::abs(entry_state.index - *selected) > *terminal_rows) {
+        if (std::abs(entry_state.index - *selected) > layout->terminal_rows) {
             return text("");
         }
 
@@ -205,23 +281,28 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         const bool is_selected = entry_state.active;
         const Config& config = Config::get();
 
-        const int width = std::max(0, *sidebar_width);
+        const int width = layout->widths[column];
+
+        if (width == 0) {
+            return text("");
+        }
 
         Element cell;
         switch (column) {
             case AppData::COLUMN_NAME:
-                cell = text(" " + iconText(item, is_selected) + " " + FormatUtils::trimSuffix(item.cells[column], width * 0.4, "..."))
-                    | size(WIDTH, EQUAL, width * 0.5);
+                cell = text(truncate(nameText(item, is_selected), width));
                 break;
             case AppData::COLUMN_GROWTH:
-                cell = hbox({filler(), text(item.cells[column])})
-                    | color(item.size > item.snapped_size ? config.growthColor() : config.shrinkColor())
-                    | size(WIDTH, EQUAL, width * 0.2);
+                cell = hbox({filler(), text(truncate(item.cells[column], width))})
+                    | color(item.size > item.snapped_size ? config.growthColor() : config.shrinkColor());
                 break;
             default:
-                cell = hbox({filler(), text(item.cells[column])}) | color(Color::GrayDark) | size(WIDTH, EQUAL, width * 0.2);
+                cell = hbox({filler(), text(truncate(item.cells[column], width))}) | color(Color::GrayDark);
                 break;
         }
+
+        // The space between columns is part of the cell, so that the selected row has no gaps
+        cell = hbox({text(" "), cell | size(WIDTH, EQUAL, width)});
 
         return is_selected ? cell | bgcolor(Color::White) | color(Color::Black)
                            : cell | bgcolor(Color::Default) | color(Color::White);
@@ -297,9 +378,14 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         columns->Add(Menu(data->menu_labels.get(), selected, options));
     }
 
-    // Same menus, the height of the terminal is just read before each frame is built
-    return Renderer(columns, [columns, focused, terminal_rows] {
-        *terminal_rows = Terminal::Size().dimy;
+    // Same menus, the layout is just updated before each frame is built
+    return Renderer(columns, [data, columns, focused, sidebar_width, layout] {
+        const auto terminal = Terminal::Size();
+        layout->terminal_rows = terminal.dimy;
+
+        // One cell is left empty between the explorer and the separator
+        layout->widths = columnWidths(data->menu_widths, std::min(*sidebar_width, terminal.dimx) - 1);
+
         return columns->Render();
     });
 }

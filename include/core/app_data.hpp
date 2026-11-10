@@ -68,6 +68,7 @@ public:
         std::mutex menu_mutex;
         std::shared_ptr<std::vector<BonsaiMenuEntry>> menu_entries;
         std::shared_ptr<std::vector<std::string>> menu_labels;
+        std::array<int, COLUMN_COUNT> menu_widths{}; // Widest text of each column
 
         std::mutex pie_mutex;
         std::shared_ptr<std::vector<BonsaiPieEntry>> pie_entries;
