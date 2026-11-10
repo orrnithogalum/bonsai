@@ -14,6 +14,19 @@
 
 namespace {
 
+std::string iconText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
+    const Config& config = Config::get();
+
+    if (item.label == "..") {
+        return config.SIDEBAR_BACK_ICON;
+    } else if (item.is_symlink) {
+        return is_selected ? config.SIDEBAR_SELECTED_SYMLINK_ICON : config.SIDEBAR_SYMLINK_ICON;
+    } else {
+        return is_selected ? (item.is_dir ? config.SIDEBAR_SELECTED_FOLDER_ICON : config.SIDEBAR_SELECTED_FILE_ICON)
+                           : (item.is_dir ? config.SIDEBAR_FOLDER_ICON          : config.SIDEBAR_FILE_ICON);
+    }
+}
+
 // How much a directory grew or shrank since the last saved sizes, empty if it's below the threshold
 std::string growthText(const AppData::BonsaiMenuEntry& item) {
     if (!item.is_dir || item.snapped_size == 0) {
@@ -175,8 +188,8 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
     // Height of the terminal in rows, refreshed once per frame (see the Renderer at the end)
     auto terminal_rows = std::make_shared<int>(Terminal::Size().dimy);
 
-    // Plot the entry data on the menu in a nice way
-    options.entries_option.transform = [data, selected, terminal_rows](const EntryState& entry_state) {
+    // Plot one column of the entry data on its menu in a nice way
+    auto transform = [data, selected, terminal_rows](AppData::BonsaiMenuColumn column, const EntryState& entry_state) {
         /* Performance:
         - FTXUI's Menu builds the element of every entry on every frame, not only of the ones on screen
         - With thousands of entries, building and laying out all these rows is what makes scrolling lag
@@ -192,31 +205,26 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         const bool is_selected = entry_state.active;
         const Config& config = Config::get();
 
-        std::string icon_str;
-        if (item.label == "..") {
-            icon_str = config.SIDEBAR_BACK_ICON;
-        } else if (item.is_symlink) {
-            icon_str = is_selected ? config.SIDEBAR_SELECTED_SYMLINK_ICON : config.SIDEBAR_SYMLINK_ICON;
-        } else {
-            icon_str = is_selected ? (item.is_dir ? config.SIDEBAR_SELECTED_FOLDER_ICON : config.SIDEBAR_SELECTED_FILE_ICON)
-                                   : (item.is_dir ? config.SIDEBAR_FOLDER_ICON          : config.SIDEBAR_FILE_ICON);
+        const int sidebar_width = config.SIDEBAR_WIDTH;
+
+        Element cell;
+        switch (column) {
+            case AppData::COLUMN_NAME:
+                cell = text(" " + iconText(item, is_selected) + " " + FormatUtils::trimSuffix(item.cells[column], sidebar_width * 0.4, "..."))
+                    | size(WIDTH, EQUAL, sidebar_width * 0.5);
+                break;
+            case AppData::COLUMN_GROWTH:
+                cell = hbox({filler(), text(item.cells[column])})
+                    | color(item.size > item.snapped_size ? config.growthColor() : config.shrinkColor())
+                    | size(WIDTH, EQUAL, sidebar_width * 0.2);
+                break;
+            default:
+                cell = hbox({filler(), text(item.cells[column])}) | color(Color::GrayDark) | size(WIDTH, EQUAL, sidebar_width * 0.2);
+                break;
         }
 
-        auto row = hbox({
-            text(" " + icon_str + " " + FormatUtils::trimSuffix(item.cells[AppData::COLUMN_NAME], Config::get().SIDEBAR_WIDTH * 0.4, "...")) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.5),
-            filler(),
-
-            text(item.cells[AppData::COLUMN_GROWTH]) | color(item.size > item.snapped_size ? Config::get().growthColor() : Config::get().shrinkColor()) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2),
-            filler(),
-
-            hbox(
-                filler(),
-                text(item.cells[AppData::COLUMN_SIZE]) | color(Color::GrayDark)
-            ) | size(WIDTH, EQUAL, Config::get().SIDEBAR_WIDTH * 0.2)
-        });
-
-        return is_selected ? row | bgcolor(Color::White) | color(Color::Black)
-                           : row | bgcolor(Color::Default) | color(Color::White);
+        return is_selected ? cell | bgcolor(Color::White) | color(Color::Black)
+                           : cell | bgcolor(Color::Default) | color(Color::White);
     };
 
     // On selected: update data with a new path, and wake worker thread
@@ -271,12 +279,27 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         data->cv.notify_all();
     };
 
-    // Menu is updated as labels update
-    auto menu = Menu(data->menu_labels.get(), selected, options);
+    /* One menu per column:
+    - They all share the same labels, selected entry and focused entry, so they act like a single menu
+    - Menus are updated as labels update
+    */
+    auto focused = std::make_shared<int>(0);
+    options.focused_entry = focused.get();
 
-    // Same menu, the height of the terminal is just read before each frame is built
-    return Renderer(menu, [menu, terminal_rows] {
+    auto columns = Container::Horizontal({});
+    for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
+        const auto column = static_cast<AppData::BonsaiMenuColumn>(i);
+
+        options.entries_option.transform = [transform, column](const EntryState& entry_state) {
+            return transform(column, entry_state);
+        };
+
+        columns->Add(Menu(data->menu_labels.get(), selected, options));
+    }
+
+    // Same menus, the height of the terminal is just read before each frame is built
+    return Renderer(columns, [columns, focused, terminal_rows] {
         *terminal_rows = Terminal::Size().dimy;
-        return menu->Render();
+        return columns->Render();
     });
 }

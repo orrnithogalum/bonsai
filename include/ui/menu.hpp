@@ -3,6 +3,7 @@ New menu structure: no class inheriting, just using base ftxui components (more 
 This version of the file is a standalone version (no piechart, but full contents)
 Note that directory sizes aren't computed (scanner's job)
 
+- The menu is made of one ftxui menu per column, synced to act like a single one
 - The menu is initialized with empty entries
 - Once the menu is created by the main thread, a worker (separate thread) is created
 - This worker has a given path and adds the contents of that path into BonsaiMenuData, then sleep on a condition variable
