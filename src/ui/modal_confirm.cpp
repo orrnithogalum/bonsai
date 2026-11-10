@@ -20,7 +20,12 @@ Component BonsaiModalConfirm::confirm(std::function<void ()> action, std::functi
         }) | size(WIDTH, GREATER_THAN, 70) | border;
     });
 
-    component = CatchEvent(component, [exit](Event event) {
+    component = CatchEvent(component, [action, exit](Event event) {
+        if(event == Event::Character('y') || event == Event::Character('Y')) {
+            action();
+            return true;
+        }
+
         if(event == Event::Character('n') || event == Event::Character('N')) {
             exit();
             return true;
