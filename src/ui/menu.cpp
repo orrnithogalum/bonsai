@@ -31,7 +31,12 @@ std::string iconText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
     }
 }
 
+// Icon and name, empty for the back entry as it's displayed in the first column
 std::string nameText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
+    if (item.label == "..") {
+        return "";
+    }
+
     return iconText(item, is_selected) + " " + item.cells[AppData::COLUMN_NAME];
 }
 
@@ -95,7 +100,7 @@ std::string truncate(const std::string& str, int width) {
 /* Share the width of the explorer between the columns:
 - From left to right, each column takes the width it needs, plus the space before it
 - So when there isn't enough room, the rightmost column shrinks until it's gone, then the one before it, etc.
-- When there is too much room, the name takes the rest
+- When there is too much room, the name takes the rest (or the first column if there is no name to display)
 */
 std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppData::COLUMN_COUNT>& needed, int available) {
     std::array<int, AppData::COLUMN_COUNT> widths{};
@@ -114,8 +119,9 @@ std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppDat
         available -= widths[i] + 1;
     }
 
-    if (widths[AppData::COLUMN_NAME] > 0) {
-        widths[AppData::COLUMN_NAME] += std::max(0, available);
+    const auto widest = widths[AppData::COLUMN_NAME] > 0 ? AppData::COLUMN_NAME : AppData::COLUMN_USAGE;
+    if (widths[widest] > 0) {
+        widths[widest] += std::max(0, available);
     }
 
     return widths;
@@ -190,7 +196,9 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         if (!fs::equivalent(current_path, default_path)) {
             new_labels.push_back("..");
             new_entries.push_back(AppData::BonsaiMenuEntry{0, 0, "..", "", true});
-            new_entries.back().cells[AppData::COLUMN_NAME] = "..";
+
+            // Goes in the first column, to be aligned to the left of the explorer
+            new_entries.back().cells[AppData::COLUMN_USAGE] = iconText(new_entries.back(), false) + " ..";
         }
 
         try {
@@ -351,7 +359,10 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         Element cell;
         switch (column) {
             case AppData::COLUMN_USAGE:
-                cell = text(truncate(item.cells[column], width)) | color(Color::GrayDark);
+                cell = text(truncate(item.cells[column], width));
+                if (item.label != "..") {
+                    cell |= color(Color::GrayDark);
+                }
                 break;
             case AppData::COLUMN_NAME:
                 cell = text(truncate(nameText(item, is_selected), width));
