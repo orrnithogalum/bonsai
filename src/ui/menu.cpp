@@ -32,6 +32,15 @@ std::string nameText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
     return iconText(item, is_selected) + " " + item.cells[AppData::COLUMN_NAME];
 }
 
+// Share of the current directory's size taken by an entry
+std::string usageText(std::uintmax_t size, std::uintmax_t total) {
+    std::ostringstream ss;
+    ss << std::fixed << std::setprecision(1)
+       << (total == 0 ? 0.0 : static_cast<double>(size) / static_cast<double>(total) * 100.0) << '%';
+
+    return ss.str();
+}
+
 // Cut a text to a width in terminal cells, never in the middle of a character
 std::string truncate(const std::string& str, int width) {
     const std::vector<std::string> glyphs = Utf8ToGlyphs(str);
@@ -191,8 +200,14 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 return a.label < b.label;
             });
 
+            std::uintmax_t total_size = 0;
+            for (const auto& item : unsorted_entries) {
+                total_size += item.size;
+            }
+
             // Push the sorted data in the two array, in sync.
             for (auto& item : unsorted_entries) {
+                item.cells[AppData::COLUMN_USAGE] = usageText(item.size, total_size);
                 item.cells[AppData::COLUMN_GROWTH] = growthText(item);
                 item.cells[AppData::COLUMN_SIZE] = FormatUtils::toReadableShort(item.size);
 
@@ -289,6 +304,9 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
 
         Element cell;
         switch (column) {
+            case AppData::COLUMN_USAGE:
+                cell = text(truncate(item.cells[column], width)) | color(Color::GrayDark);
+                break;
             case AppData::COLUMN_NAME:
                 cell = text(truncate(nameText(item, is_selected), width));
                 break;

@@ -17,6 +17,7 @@ class AppData {
 public:
     // Columns of the explorer, from left to right
     enum BonsaiMenuColumn {
+        COLUMN_USAGE,
         COLUMN_NAME,
         COLUMN_GROWTH,
         COLUMN_SIZE,
