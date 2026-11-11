@@ -500,6 +500,7 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         // Only the menus scroll, the labels stay in place
         return vbox({
             columnLabels(layout->widths),
+            text(""),
             columns->Render() | frame | flex
         });
     });
