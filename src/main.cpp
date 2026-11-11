@@ -215,7 +215,7 @@ int main(int argc, char* argv[]) {
             text("Explorer") | center | bold,
             separator(),
             hbox({
-                menu_component->Render() | frame | flex,
+                menu_component->Render() | flex,
                 text(" ")
             })
         });

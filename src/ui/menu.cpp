@@ -97,6 +97,10 @@ std::string truncate(const std::string& str, int width) {
     return result + suffix;
 }
 
+const std::array<std::string, AppData::COLUMN_COUNT> COLUMN_LABELS = {
+    "Usage", "Name", "Change", "Size", "Items", "Modified"
+};
+
 // Empty cells before a column
 int columnSpacing(int column) {
     return column == AppData::COLUMN_USAGE ? 1 : 2;
@@ -131,6 +135,25 @@ std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppDat
     }
 
     return widths;
+}
+
+// Row of labels displayed above the menus, aligned like the columns
+Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
+    Elements labels;
+
+    for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
+        if (widths[i] == 0) {
+            continue;
+        }
+
+        const bool align_left = i == AppData::COLUMN_USAGE || i == AppData::COLUMN_NAME;
+        auto label = text(truncate(COLUMN_LABELS[i], widths[i]));
+
+        labels.push_back(text(std::string(columnSpacing(i), ' ')));
+        labels.push_back((align_left ? label : hbox({filler(), label})) | size(WIDTH, EQUAL, widths[i]));
+    }
+
+    return hbox(std::move(labels)) | bold;
 }
 
 // How much a directory grew or shrank since the last saved sizes, empty if it's below the threshold
@@ -287,6 +310,13 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 string_width(nameText(item, false)),
                 string_width(nameText(item, true))
             });
+        }
+
+        // Columns with nothing to display are hidden, the other ones also have to fit their label
+        for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
+            if (new_widths[i] > 0) {
+                new_widths[i] = std::max(new_widths[i], string_width(COLUMN_LABELS[i]));
+            }
         }
 
         {
@@ -467,6 +497,10 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         // One cell is left empty between the explorer and the separator
         layout->widths = columnWidths(data->menu_widths, std::min(*sidebar_width, terminal.dimx) - 1);
 
-        return columns->Render();
+        // Only the menus scroll, the labels stay in place
+        return vbox({
+            columnLabels(layout->widths),
+            columns->Render() | frame | flex
+        });
     });
 }
