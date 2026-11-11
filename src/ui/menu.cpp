@@ -41,12 +41,21 @@ std::string nameText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
 }
 
 // Share of the current directory's size taken by an entry
-std::string usageText(std::uintmax_t size, std::uintmax_t total) {
+std::string usageText(double usage) {
     std::ostringstream ss;
-    ss << std::fixed << std::setprecision(1)
-       << (total == 0 ? 0.0 : static_cast<double>(size) / static_cast<double>(total) * 100.0) << '%';
+    ss << std::fixed << std::setprecision(1) << usage * 100.0 << '%';
 
     return ss.str();
+}
+
+// From green (nothing) to orange (half of the directory) to red (all of it)
+Color usageColor(double usage) {
+    const Color low = Color::RGB(95, 215, 135);
+    const Color medium = Color::RGB(255, 175, 95);
+    const Color high = Color::RGB(255, 95, 95);
+
+    return usage < 0.5 ? Color::Interpolate(usage * 2.0, low, medium)
+                       : Color::Interpolate(usage * 2.0 - 1.0, medium, high);
 }
 
 // Number of items directly inside a directory, empty if it can't be read
@@ -288,7 +297,8 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
 
             // Push the sorted data in the two array, in sync.
             for (auto& item : unsorted_entries) {
-                item.cells[AppData::COLUMN_USAGE] = usageText(item.size, total_size);
+                item.usage = total_size == 0 ? 0.0 : static_cast<double>(item.size) / static_cast<double>(total_size);
+                item.cells[AppData::COLUMN_USAGE] = usageText(item.usage);
                 item.cells[AppData::COLUMN_GROWTH] = growthText(item);
                 item.cells[AppData::COLUMN_SIZE] = FormatUtils::toReadableShort(item.size);
 
@@ -396,8 +406,9 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         switch (column) {
             case AppData::COLUMN_USAGE:
                 cell = text(truncate(item.cells[column], width));
-                if (item.label != "..") {
-                    cell |= color(Color::GrayDark);
+                // These colors are hard to read on the background of the selected row
+                if (item.label != ".." && !is_selected) {
+                    cell |= color(usageColor(item.usage));
                 }
                 break;
             case AppData::COLUMN_NAME:

@@ -34,6 +34,7 @@ public:
       path   → absolute filesystem path
       is_dir → whether entry is a directory (follows symlinks)
       is_symlink → whether entry itself is a symbolic link
+      usage → share of the current directory's size, from 0 to 1
       cells → text displayed in each column
     */
     struct BonsaiMenuEntry {
@@ -44,6 +45,7 @@ public:
 
         bool is_dir;
         bool is_symlink = false;
+        double usage = 0.0;
 
         std::array<std::string, COLUMN_COUNT> cells;
     };
