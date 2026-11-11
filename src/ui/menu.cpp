@@ -9,8 +9,10 @@
 #include <ftxui/screen/string.hpp>
 
 #include <algorithm>
+#include <ctime>
 #include <iomanip>
 #include <sstream>
+#include <sys/stat.h>
 #include <thread>
 #include <unordered_map>
 
@@ -52,6 +54,19 @@ std::string contentsText(const fs::path& path) {
     }
 
     return ec ? "" : std::to_string(count);
+}
+
+// Day of the last modification, empty if it can't be read
+std::string modifiedText(const std::string& path) {
+    struct stat st;
+    struct tm time;
+    if (stat(path.c_str(), &st) != 0 || localtime_r(&st.st_mtime, &time) == nullptr) {
+        return "";
+    }
+
+    std::ostringstream ss;
+    ss << std::put_time(&time, "%Y-%m-%d");
+    return ss.str();
 }
 
 // Cut a text to a width in terminal cells, never in the middle of a character
@@ -187,6 +202,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 item.path = entry.path().string();
                 item.label = entry.path().filename().string();
                 item.cells[AppData::COLUMN_NAME] = item.label;
+                item.cells[AppData::COLUMN_MODIFIED] = modifiedText(item.path);
                 item.is_dir = entry.is_directory();
 
                 std::error_code link_ec;
