@@ -12,6 +12,7 @@
 #include <iomanip>
 #include <sstream>
 #include <thread>
+#include <unordered_map>
 
 namespace {
 
@@ -39,6 +40,18 @@ std::string usageText(std::uintmax_t size, std::uintmax_t total) {
        << (total == 0 ? 0.0 : static_cast<double>(size) / static_cast<double>(total) * 100.0) << '%';
 
     return ss.str();
+}
+
+// Number of items directly inside a directory, empty if it can't be read
+std::string contentsText(const fs::path& path) {
+    std::error_code ec;
+    std::uintmax_t count = 0;
+
+    for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec)) {
+        count++;
+    }
+
+    return ec ? "" : std::to_string(count);
 }
 
 // Cut a text to a width in terminal cells, never in the middle of a character
@@ -139,6 +152,10 @@ std::string growthText(const AppData::BonsaiMenuEntry& item) {
 }
 
 void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path) {
+    // While scanning, the same path is listed again and again: only count the contents of its directories once
+    std::unordered_map<std::string, std::string> contents;
+    fs::path contents_path;
+
     while (true) {
         std::vector<AppData::BonsaiMenuEntry> new_entries;
         std::vector<std::string> new_labels;
@@ -147,6 +164,11 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         {
             std::lock_guard<std::mutex> lock(data->menu_mutex);
             current_path = *data->path;
+        }
+
+        if (contents_path != current_path) {
+            contents_path = current_path;
+            contents.clear();
         }
 
         // Always allow going back until default_path is reached
@@ -180,6 +202,12 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 } else {
                     item.size = scanner->get(entry.path());
                     item.snapped_size = scanner->getSnapped(entry.path());
+
+                    auto [it, is_new] = contents.try_emplace(item.path);
+                    if (is_new) {
+                        it->second = contentsText(entry.path());
+                    }
+                    item.cells[AppData::COLUMN_CONTENTS] = it->second;
                 }
 
                 unsorted_entries.push_back(std::move(item));
@@ -261,6 +289,8 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             if (data->menu_path_changed)
                 data->menu_path_changed = false;
         }
+
+        contents.clear();
     }
 }
 

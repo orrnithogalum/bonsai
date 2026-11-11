@@ -21,6 +21,7 @@ public:
         COLUMN_NAME,
         COLUMN_GROWTH,
         COLUMN_SIZE,
+        COLUMN_CONTENTS,
         COLUMN_COUNT
     };
 
