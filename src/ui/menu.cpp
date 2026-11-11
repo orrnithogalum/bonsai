@@ -97,8 +97,13 @@ std::string truncate(const std::string& str, int width) {
     return result + suffix;
 }
 
+// Empty cells before a column
+int columnSpacing(int column) {
+    return column == AppData::COLUMN_USAGE ? 1 : 2;
+}
+
 /* Share the width of the explorer between the columns:
-- From left to right, each column takes the width it needs, plus the space before it
+- From left to right, each column takes the width it needs, plus the spacing before it
 - So when there isn't enough room, the rightmost column shrinks until it's gone, then the one before it, etc.
 - When there is too much room, the name takes the rest (or the first column if there is no name to display)
 */
@@ -110,13 +115,14 @@ std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppDat
             continue;
         }
 
-        // Not even one cell left after the space
-        if (available < 2) {
+        // Not even one cell left after the spacing
+        const int spacing = columnSpacing(i);
+        if (available <= spacing) {
             break;
         }
 
-        widths[i] = std::min(available - 1, needed[i]);
-        available -= widths[i] + 1;
+        widths[i] = std::min(available - spacing, needed[i]);
+        available -= widths[i] + spacing;
     }
 
     const auto widest = widths[AppData::COLUMN_NAME] > 0 ? AppData::COLUMN_NAME : AppData::COLUMN_USAGE;
@@ -376,8 +382,8 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
                 break;
         }
 
-        // The space between columns is part of the cell, so that the selected row has no gaps
-        cell = hbox({text(" "), cell | size(WIDTH, EQUAL, width)});
+        // The spacing between columns is part of the cell, so that the selected row has no gaps
+        cell = hbox({text(std::string(columnSpacing(column), ' ')), cell | size(WIDTH, EQUAL, width)});
 
         return is_selected ? cell | bgcolor(Color::White) | color(Color::Black)
                            : cell | bgcolor(Color::Default) | color(Color::White);
