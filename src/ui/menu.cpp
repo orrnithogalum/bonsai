@@ -184,7 +184,7 @@ std::string growthText(const AppData::BonsaiMenuEntry& item) {
 
     const double abs_growth = std::abs(growth);
 
-    ss << (growth > 0 ? "" : "");
+    ss << (growth > 0 ? " " : " ");
 
     if (abs_growth >= 1'000'000'000'000.0) {
         ss << std::fixed << std::setprecision(1)
