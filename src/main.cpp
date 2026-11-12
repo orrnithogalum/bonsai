@@ -214,6 +214,7 @@ int main(int argc, char* argv[]) {
             text(" "),
             text("Explorer") | center | bold,
             text(" "),
+            text(" "),
             menu_component->Render() | flex
         });
     });
