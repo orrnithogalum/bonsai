@@ -213,11 +213,8 @@ int main(int argc, char* argv[]) {
         return vbox({
             text(" "),
             text("Explorer") | center | bold,
-            separator(),
-            hbox({
-                menu_component->Render() | flex,
-                text(" ")
-            })
+            text(" "),
+            menu_component->Render() | flex
         });
     });
 
