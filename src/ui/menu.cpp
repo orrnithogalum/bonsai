@@ -176,7 +176,8 @@ std::string growthText(const AppData::BonsaiMenuEntry& item) {
         / static_cast<double>(item.snapped_size)
         * 100.0;
 
-    if (std::abs(growth) <= Config::get().SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
+    const Config& config = Config::get();
+    if (std::abs(growth) <= config.SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
         return "";
     }
 
@@ -184,7 +185,10 @@ std::string growthText(const AppData::BonsaiMenuEntry& item) {
 
     const double abs_growth = std::abs(growth);
 
-    ss << (growth > 0 ? " " : " ");
+    const std::string& icon = growth > 0 ? config.SIDEBAR_GROWTH_ICON : config.SIDEBAR_SHRINK_ICON;
+    if (!icon.empty()) {
+        ss << icon << ' ';
+    }
 
     if (abs_growth >= 1'000'000'000'000.0) {
         ss << std::fixed << std::setprecision(1)
