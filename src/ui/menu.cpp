@@ -48,14 +48,15 @@ std::string usageText(double usage) {
     return ss.str();
 }
 
-// From green (nothing) to orange (half of the directory) to red (all of it)
-Color usageColor(double usage) {
+// From green (0% or less) to orange (50%) to red (100% or more)
+Color percentageColor(double ratio) {
     const Color low = Color::RGB(95, 215, 135);
     const Color medium = Color::RGB(255, 175, 95);
     const Color high = Color::RGB(255, 95, 95);
 
-    return usage < 0.5 ? Color::Interpolate(usage * 2.0, low, medium)
-                       : Color::Interpolate(usage * 2.0 - 1.0, medium, high);
+    ratio = std::clamp(ratio, 0.0, 1.0);
+    return ratio < 0.5 ? Color::Interpolate(ratio * 2.0, low, medium)
+                       : Color::Interpolate(ratio * 2.0 - 1.0, medium, high);
 }
 
 // Number of items directly inside a directory, empty if it can't be read
@@ -165,16 +166,22 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
     return hbox(std::move(labels)) | bold;
 }
 
-// How much a directory grew or shrank since the last saved sizes, empty if it's below the threshold
+// How much a directory grew (positive) or shrank (negative) since the last saved sizes, 1 being 100%
+double growthRatio(const AppData::BonsaiMenuEntry& item) {
+    if (!item.is_dir || item.snapped_size == 0) {
+        return 0.0;
+    }
+
+    return (static_cast<double>(item.size) - static_cast<double>(item.snapped_size)) / static_cast<double>(item.snapped_size);
+}
+
+// Growth as displayed in the explorer, empty if it's below the threshold
 std::string growthText(const AppData::BonsaiMenuEntry& item) {
     if (!item.is_dir || item.snapped_size == 0) {
         return "";
     }
 
-    const double growth =
-        (static_cast<double>(item.size) - static_cast<double>(item.snapped_size))
-        / static_cast<double>(item.snapped_size)
-        * 100.0;
+    const double growth = growthRatio(item) * 100.0;
 
     if (std::abs(growth) <= Config::get().SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
         return "";
@@ -394,7 +401,6 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
 
         const auto& item = (*data->menu_entries)[entry_state.index];
         const bool is_selected = entry_state.active;
-        const Config& config = Config::get();
 
         const int width = layout->widths[column];
 
@@ -408,15 +414,17 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
                 cell = text(truncate(item.cells[column], width));
                 // These colors are hard to read on the background of the selected row
                 if (item.label != ".." && !is_selected) {
-                    cell |= color(usageColor(item.usage));
+                    cell |= color(percentageColor(item.usage));
                 }
                 break;
             case AppData::COLUMN_NAME:
                 cell = text(truncate(nameText(item, is_selected), width));
                 break;
             case AppData::COLUMN_GROWTH:
-                cell = hbox({filler(), text(truncate(item.cells[column], width))})
-                    | color(item.size > item.snapped_size ? config.growthColor() : config.shrinkColor());
+                cell = hbox({filler(), text(truncate(item.cells[column], width))});
+                if (!is_selected) {
+                    cell |= color(percentageColor(growthRatio(item)));
+                }
                 break;
             default:
                 cell = hbox({filler(), text(truncate(item.cells[column], width))}) | color(Color::GrayDark);
