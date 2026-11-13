@@ -110,6 +110,21 @@ const std::array<std::string, AppData::COLUMN_COUNT> COLUMN_LABELS = {
     "Usage", "Name", "Change", "Size", "Items", "Modified"
 };
 
+// Whether the user wants to see a column
+bool isColumnEnabled(int column) {
+    const Config& config = Config::get();
+
+    switch (column) {
+        case AppData::COLUMN_USAGE:    return config.SIDEBAR_SHOW_USAGE;
+        case AppData::COLUMN_NAME:     return config.SIDEBAR_SHOW_NAME;
+        case AppData::COLUMN_GROWTH:   return config.SIDEBAR_SHOW_CHANGE;
+        case AppData::COLUMN_SIZE:     return config.SIDEBAR_SHOW_SIZE;
+        case AppData::COLUMN_CONTENTS: return config.SIDEBAR_SHOW_ITEMS;
+        case AppData::COLUMN_MODIFIED: return config.SIDEBAR_SHOW_MODIFIED;
+        default:                       return false;
+    }
+}
+
 // First column with a width, COLUMN_COUNT if there is none
 int firstColumn(const std::array<int, AppData::COLUMN_COUNT>& widths) {
     int column = 0;
@@ -166,7 +181,8 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
         }
 
         const bool align_left = i == AppData::COLUMN_USAGE || i == AppData::COLUMN_NAME;
-        auto label = text(truncate(COLUMN_LABELS[i], widths[i]));
+        // A disabled column can still have a width, when only the back entry is displayed
+        auto label = text(isColumnEnabled(i) ? truncate(COLUMN_LABELS[i], widths[i]) : "");
 
         labels.push_back(text(std::string(columnSpacing(widths, i), ' ')));
         labels.push_back((align_left ? label : hbox({filler(), label})) | size(WIDTH, EQUAL, widths[i]));
@@ -276,11 +292,13 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                     item.size = scanner->get(entry.path());
                     item.snapped_size = scanner->getSnapped(entry.path());
 
-                    auto [it, is_new] = contents.try_emplace(item.path);
-                    if (is_new) {
-                        it->second = contentsText(entry.path());
+                    if (isColumnEnabled(AppData::COLUMN_CONTENTS)) {
+                        auto [it, is_new] = contents.try_emplace(item.path);
+                        if (is_new) {
+                            it->second = contentsText(entry.path());
+                        }
+                        item.cells[AppData::COLUMN_CONTENTS] = it->second;
                     }
-                    item.cells[AppData::COLUMN_CONTENTS] = it->second;
                 }
 
                 unsorted_entries.push_back(std::move(item));
@@ -313,6 +331,12 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 item.cells[AppData::COLUMN_GROWTH] = growthText(item);
                 item.cells[AppData::COLUMN_SIZE] = FormatUtils::toReadableShort(item.size);
 
+                for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
+                    if (!isColumnEnabled(i)) {
+                        item.cells[i].clear();
+                    }
+                }
+
                 new_labels.push_back(item.label);
                 new_entries.push_back(std::move(item));
             }
@@ -326,11 +350,13 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             }
 
             // The name also has an icon, that changes when selected
-            new_widths[AppData::COLUMN_NAME] = std::max({
-                new_widths[AppData::COLUMN_NAME],
-                string_width(nameText(item, false)),
-                string_width(nameText(item, true))
-            });
+            if (isColumnEnabled(AppData::COLUMN_NAME)) {
+                new_widths[AppData::COLUMN_NAME] = std::max({
+                    new_widths[AppData::COLUMN_NAME],
+                    string_width(nameText(item, false)),
+                    string_width(nameText(item, true))
+                });
+            }
         }
 
         // Columns with nothing to display are hidden, the other ones also have to fit their label

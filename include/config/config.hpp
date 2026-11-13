@@ -61,6 +61,13 @@ public:
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
     bool UPDATE_SIZES_ON_CLOSE = true;
 
+    bool SIDEBAR_SHOW_USAGE = true;
+    bool SIDEBAR_SHOW_NAME = true;
+    bool SIDEBAR_SHOW_CHANGE = true;
+    bool SIDEBAR_SHOW_SIZE = true;
+    bool SIDEBAR_SHOW_ITEMS = true;
+    bool SIDEBAR_SHOW_MODIFIED = true;
+
     /* Lazy initialization using a lambda:
     - Ensures config is loaded once at first access
     - If the config file does not exist, create it with defaults
@@ -302,6 +309,12 @@ private:
             {"SIDEBAR_SHRINK_ICON",                 makeSetter(&Config::SIDEBAR_SHRINK_ICON),                 true},
             {"SIDEBAR_GROWTH_COLOR",                makeSetter(&Config::SIDEBAR_GROWTH_COLOR),                true},
             {"SIDEBAR_SHRINK_COLOR",                makeSetter(&Config::SIDEBAR_SHRINK_COLOR),                true},
+            {"SIDEBAR_SHOW_USAGE",                   makeSetter(&Config::SIDEBAR_SHOW_USAGE),                   true},
+            {"SIDEBAR_SHOW_NAME",                    makeSetter(&Config::SIDEBAR_SHOW_NAME),                    true},
+            {"SIDEBAR_SHOW_CHANGE",                  makeSetter(&Config::SIDEBAR_SHOW_CHANGE),                  true},
+            {"SIDEBAR_SHOW_SIZE",                    makeSetter(&Config::SIDEBAR_SHOW_SIZE),                    true},
+            {"SIDEBAR_SHOW_ITEMS",                   makeSetter(&Config::SIDEBAR_SHOW_ITEMS),                   true},
+            {"SIDEBAR_SHOW_MODIFIED",                makeSetter(&Config::SIDEBAR_SHOW_MODIFIED),                true},
             {"CHART_MAX_SIZE_THRESHOLD_PERCENTAGE", makeSetter(&Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE), true},
             {"CHART_MAX_GENERATIONS",               makeSetter(&Config::CHART_MAX_GENERATIONS),               true},
             {"CHART_MIN_SLICES",                    makeSetter(&Config::CHART_MIN_SLICES),                    true},
