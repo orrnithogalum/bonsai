@@ -77,6 +77,25 @@ The configuration file is created on first launch at `~/.config/bonsai/bonsai.co
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `ENABLE_FOLDER_SIZE_PERCENTAGES` → show the size changes
 - `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
+- `SIDEBAR_GROWTH_ICON` / `SIDEBAR_SHRINK_ICON` → icons shown next to the size changes
+
+The columns of the explorer can be hidden by setting them to `false`:
+- `SIDEBAR_SHOW_USAGE` → share of the current folder
+- `SIDEBAR_SHOW_NAME` → name
+- `SIDEBAR_SHOW_CHANGE` → size changes
+- `SIDEBAR_SHOW_SIZE` → size
+- `SIDEBAR_SHOW_ITEMS` → number of items in folders
+- `SIDEBAR_SHOW_MODIFIED` → last modification date
+
+The colors of the usage column depend on the percentage:
+- `SIDEBAR_USAGE_COLORS` → list of `percentage: {R, G, B}`, on a single line
+- `SIDEBAR_USAGE_GRADIENT` → blend the colors. Set it to `false` to use each color as is, from its percentage to the next one
+
+For example, green under 25%, orange from 25% to 75%, and red above:
+```bash
+SIDEBAR_USAGE_COLORS = [0: {95, 215, 135}, 25: {255, 175, 95}, 75: {255, 95, 95}]
+SIDEBAR_USAGE_GRADIENT = false
+```
 
 ## Installation
 ### Arch Linux (AUR)
