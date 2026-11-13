@@ -110,9 +110,19 @@ const std::array<std::string, AppData::COLUMN_COUNT> COLUMN_LABELS = {
     "Usage", "Name", "Change", "Size", "Items", "Modified"
 };
 
-// Empty cells before a column
-int columnSpacing(int column) {
-    return column == AppData::COLUMN_USAGE ? 1 : 2;
+// First column with a width, COLUMN_COUNT if there is none
+int firstColumn(const std::array<int, AppData::COLUMN_COUNT>& widths) {
+    int column = 0;
+    while (column < AppData::COLUMN_COUNT && widths[column] == 0) {
+        column++;
+    }
+
+    return column;
+}
+
+// Empty cells before a column, there are less of them before the first one
+int columnSpacing(const std::array<int, AppData::COLUMN_COUNT>& widths, int column) {
+    return firstColumn(widths) >= column ? 1 : 2;
 }
 
 /* Share the width of the explorer between the columns:
@@ -129,7 +139,7 @@ std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppDat
         }
 
         // Not even one cell left after the spacing
-        const int spacing = columnSpacing(i);
+        const int spacing = columnSpacing(widths, i);
         if (available <= spacing) {
             break;
         }
@@ -138,8 +148,8 @@ std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppDat
         available -= widths[i] + spacing;
     }
 
-    const auto widest = widths[AppData::COLUMN_NAME] > 0 ? AppData::COLUMN_NAME : AppData::COLUMN_USAGE;
-    if (widths[widest] > 0) {
+    const int widest = widths[AppData::COLUMN_NAME] > 0 ? static_cast<int>(AppData::COLUMN_NAME) : firstColumn(widths);
+    if (widest < AppData::COLUMN_COUNT) {
         widths[widest] += std::max(0, available);
     }
 
@@ -158,7 +168,7 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
         const bool align_left = i == AppData::COLUMN_USAGE || i == AppData::COLUMN_NAME;
         auto label = text(truncate(COLUMN_LABELS[i], widths[i]));
 
-        labels.push_back(text(std::string(columnSpacing(i), ' ')));
+        labels.push_back(text(std::string(columnSpacing(widths, i), ' ')));
         labels.push_back((align_left ? label : hbox({filler(), label})) | size(WIDTH, EQUAL, widths[i]));
     }
 
@@ -238,9 +248,6 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         if (!fs::equivalent(current_path, default_path)) {
             new_labels.push_back("..");
             new_entries.push_back(AppData::BonsaiMenuEntry{0, 0, "..", "", true});
-
-            // Goes in the first column, to be aligned to the left of the explorer
-            new_entries.back().cells[AppData::COLUMN_USAGE] = iconText(new_entries.back(), false) + " ..";
         }
 
         try {
@@ -333,6 +340,15 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             }
         }
 
+        // The back entry goes in the first displayed column, to be aligned to the left of the explorer
+        if (!new_entries.empty() && new_entries.front().label == "..") {
+            auto& back = new_entries.front();
+            const int column = firstColumn(new_widths) % AppData::COLUMN_COUNT;
+
+            back.cells[column] = iconText(back, false) + " ..";
+            new_widths[column] = std::max(new_widths[column], string_width(back.cells[column]));
+        }
+
         {
             // Update the menu data
             std::lock_guard<std::mutex> lock(data->menu_mutex);
@@ -407,11 +423,13 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         }
 
         Element cell;
-        switch (column) {
+        if (item.label == "..") {
+            cell = text(truncate(item.cells[column], width));
+        } else switch (column) {
             case AppData::COLUMN_USAGE:
                 cell = text(truncate(item.cells[column], width));
                 // These colors are hard to read on the background of the selected row
-                if (item.label != ".." && !is_selected) {
+                if (!is_selected) {
                     cell |= color(usageColor(item.usage));
                 }
                 break;
@@ -428,7 +446,7 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
         }
 
         // The spacing between columns is part of the cell, so that the selected row has no gaps
-        cell = hbox({text(std::string(columnSpacing(column), ' ')), cell | size(WIDTH, EQUAL, width)});
+        cell = hbox({text(std::string(columnSpacing(layout->widths, column), ' ')), cell | size(WIDTH, EQUAL, width)});
 
         return is_selected ? cell | bgcolor(Color::White) | color(Color::Black)
                            : cell | bgcolor(Color::Default) | color(Color::White);
