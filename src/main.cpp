@@ -275,8 +275,8 @@ int main(int argc, char* argv[]) {
     scanner.stop();
     AppData::stop(data);
 
-    // Save config
-    config.writeToFile();
+    // Save sidebar width
+    config.saveSidebarWidth();
 
     scanner_thread.join();
     menu_thread.join();

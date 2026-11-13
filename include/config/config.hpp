@@ -70,54 +70,25 @@ public:
 
             auto config = parseConfigFile(path);
             if (!config) throw std::runtime_error("Invalid config file");
+
+            config->loadSidebarWidth();
             return *config;
         }();
         return instance;
     }
 
-    /* Save the config file:
-    - If user resizes the sidebar, then it's saved here
-    - That is the only thing that can change programmatically, for now
-    - All other keys are copied verbatim from the user's existing file so
-      manual edits (comments, formatting, etc.) survive the rewrite
+    /* Save the width of the sidebar:
+    - It has its own file, so that the config file of the user is never modified
+    - The width set in the config is saved with it: if the user changes it, it's used again instead of the saved one
     */
-    bool writeToFile() const {
-        std::string path = getUserConfigPath();
-        if (path.empty())
-            return false;
+    bool saveSidebarWidth() const {
+        const fs::path path = getSidebarWidthPath();
 
-        std::ifstream in(path);
-        if (!in.is_open())
-            return false;
+        std::error_code ec;
+        fs::create_directories(path.parent_path(), ec);
 
-        std::string userConfig(
-            (std::istreambuf_iterator<char>(in)),
-            std::istreambuf_iterator<char>()
-        );
-        in.close();
-
-        std::string config(
-            reinterpret_cast<const char*>(bonsai_default),
-            bonsai_default_len
-        );
-
-        // Every field's key lives in fieldTable() exactly once; passthrough
-        // fields get copied verbatim from the user's existing file.
-        for (const auto& field : fieldTable()) {
-            if (field.passthrough) {
-                copyValue(config, userConfig, field.key);
-            }
-        }
-
-        // SIDEBAR_WIDTH is the one field this class can change at runtime,
-        // so we write our in-memory value instead of copying from disk.
-        copyValue(config, "SIDEBAR_WIDTH = " + std::to_string(SIDEBAR_WIDTH), "SIDEBAR_WIDTH");
-
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
-        if (!out.is_open())
-            return false;
-
-        out.write(config.data(), static_cast<std::streamsize>(config.size()));
+        std::ofstream out(path, std::ios::trunc);
+        out << configured_sidebar_width << ' ' << SIDEBAR_WIDTH << '\n';
         return out.good();
     }
 
@@ -140,6 +111,24 @@ public:
     }
 
 private:
+    int configured_sidebar_width = SIDEBAR_WIDTH;
+
+    static fs::path getSidebarWidthPath() {
+        const auto* pw = getpwuid(getuid());
+        return fs::path(pw && pw->pw_dir ? pw->pw_dir : "") / ".local/state/bonsai/sidebar_width";
+    }
+
+    // Use the last width of the sidebar, unless the one in the config was changed since then
+    void loadSidebarWidth() {
+        configured_sidebar_width = SIDEBAR_WIDTH;
+
+        std::ifstream in(getSidebarWidthPath());
+        int configured, saved;
+        if (in >> configured >> saved && configured == configured_sidebar_width) {
+            SIDEBAR_WIDTH = saved;
+        }
+    }
+
     // Returns path to ~/.config/bonsai/bonsai.conf or empty string if HOME not set
     static std::string getUserConfigPath() {
         if (const auto* pw = getpwuid(getuid()); pw && pw->pw_dir) {
@@ -177,54 +166,6 @@ private:
         if (start == std::string::npos) { s.clear(); return; }
         size_t end = s.find_last_not_of(" \t");
         s = s.substr(start, end - start + 1);
-    }
-
-    /* Finds value in config file for a given key
-    - returns the starting index of the value string, and its length
-    - for example, findValueSpan("PORT=8080", "PORT") would return <5, 4>
-    */
-    static std::pair<size_t, size_t> findValueSpan(const std::string& source, const std::string& key) {
-        size_t key_pos = source.find(key);
-        if (key_pos == std::string::npos) return {std::string::npos, 0};
-
-        size_t eq = source.find('=', key_pos);
-        if (eq == std::string::npos) return {std::string::npos, 0};
-
-        size_t value_start = eq + 1;
-        while (value_start < source.size() &&
-               (source[value_start] == ' ' || source[value_start] == '\t')) {
-            ++value_start;
-        }
-
-        size_t value_end = value_start;
-        while (value_end < source.size() &&
-               source[value_end] != '\n' &&
-               source[value_end] != '\r' &&
-               source[value_end] != '#') {
-            ++value_end;
-        }
-
-        while (value_end > value_start &&
-               (source[value_end - 1] == ' ' || source[value_end - 1] == '\t')) {
-            --value_end;
-        }
-
-        return {value_start, value_end - value_start};
-    }
-
-    /* Replaces the value for a given key in the config string with the value for that key from the source string
-    - for example, copyValue("PORT=8080", "PORT=3000", "PORT") would change "PORT=8080" to "PORT=3000"
-    */
-    static bool copyValue(std::string& config, const std::string& source, const std::string& key) {
-        auto [source_start, source_len] = findValueSpan(source, key);
-        if (source_start == std::string::npos) return false;
-        std::string value = source.substr(source_start, source_len);
-
-        auto [config_start, config_len] = findValueSpan(config, key);
-        if (config_start == std::string::npos) return false;
-
-        config.replace(config_start, config_len, value);
-        return true;
     }
 
     static std::string unquote(const std::string& value) {
@@ -272,7 +213,6 @@ private:
     struct FieldSpec {
         const char* key;
         Setter setter;
-        bool passthrough;
     };
 
     /* Builds a Setter for `member` with zero repetition of its type.
@@ -287,23 +227,23 @@ private:
 
     static const std::vector<FieldSpec>& fieldTable() {
         static const std::vector<FieldSpec> table = {
-            {"SIDEBAR_WIDTH",                       makeSetter(&Config::SIDEBAR_WIDTH),                       false},
-            {"SIDEBAR_SELECTED_FOLDER_ICON",        makeSetter(&Config::SIDEBAR_SELECTED_FOLDER_ICON),        true},
-            {"SIDEBAR_SELECTED_FILE_ICON",          makeSetter(&Config::SIDEBAR_SELECTED_FILE_ICON),          true},
-            {"SIDEBAR_FOLDER_ICON",                 makeSetter(&Config::SIDEBAR_FOLDER_ICON),                 true},
-            {"SIDEBAR_FILE_ICON",                   makeSetter(&Config::SIDEBAR_FILE_ICON),                   true},
-            {"SIDEBAR_BACK_ICON",                   makeSetter(&Config::SIDEBAR_BACK_ICON),                   true},
-            {"SIDEBAR_SELECTED_SYMLINK_ICON",       makeSetter(&Config::SIDEBAR_SELECTED_SYMLINK_ICON),       true},
-            {"SIDEBAR_SYMLINK_ICON",                makeSetter(&Config::SIDEBAR_SYMLINK_ICON),                true},
-            {"SIDEBAR_GROWTH_COLOR",                makeSetter(&Config::SIDEBAR_GROWTH_COLOR),                true},
-            {"SIDEBAR_SHRINK_COLOR",                makeSetter(&Config::SIDEBAR_SHRINK_COLOR),                true},
-            {"CHART_MAX_SIZE_THRESHOLD_PERCENTAGE", makeSetter(&Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE), true},
-            {"CHART_MAX_GENERATIONS",               makeSetter(&Config::CHART_MAX_GENERATIONS),               true},
-            {"CHART_MIN_SLICES",                    makeSetter(&Config::CHART_MIN_SLICES),                    true},
-            {"CHART_DIM_FACTOR",                    makeSetter(&Config::CHART_DIM_FACTOR),                    true},
-            {"ENABLE_FOLDER_SIZE_PERCENTAGES",      makeSetter(&Config::ENABLE_FOLDER_SIZE_PERCENTAGES),      true},
-            {"UPDATE_SIZES_ON_CLOSE",               makeSetter(&Config::UPDATE_SIZES_ON_CLOSE),               true},
-            {"SCANNER_THREADS",                     makeSetter(&Config::SCANNER_THREADS),                     true},
+            {"SIDEBAR_WIDTH",                       makeSetter(&Config::SIDEBAR_WIDTH)},
+            {"SIDEBAR_SELECTED_FOLDER_ICON",        makeSetter(&Config::SIDEBAR_SELECTED_FOLDER_ICON)},
+            {"SIDEBAR_SELECTED_FILE_ICON",          makeSetter(&Config::SIDEBAR_SELECTED_FILE_ICON)},
+            {"SIDEBAR_FOLDER_ICON",                 makeSetter(&Config::SIDEBAR_FOLDER_ICON)},
+            {"SIDEBAR_FILE_ICON",                   makeSetter(&Config::SIDEBAR_FILE_ICON)},
+            {"SIDEBAR_BACK_ICON",                   makeSetter(&Config::SIDEBAR_BACK_ICON)},
+            {"SIDEBAR_SELECTED_SYMLINK_ICON",       makeSetter(&Config::SIDEBAR_SELECTED_SYMLINK_ICON)},
+            {"SIDEBAR_SYMLINK_ICON",                makeSetter(&Config::SIDEBAR_SYMLINK_ICON)},
+            {"SIDEBAR_GROWTH_COLOR",                makeSetter(&Config::SIDEBAR_GROWTH_COLOR)},
+            {"SIDEBAR_SHRINK_COLOR",                makeSetter(&Config::SIDEBAR_SHRINK_COLOR)},
+            {"CHART_MAX_SIZE_THRESHOLD_PERCENTAGE", makeSetter(&Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE)},
+            {"CHART_MAX_GENERATIONS",               makeSetter(&Config::CHART_MAX_GENERATIONS)},
+            {"CHART_MIN_SLICES",                    makeSetter(&Config::CHART_MIN_SLICES)},
+            {"CHART_DIM_FACTOR",                    makeSetter(&Config::CHART_DIM_FACTOR)},
+            {"ENABLE_FOLDER_SIZE_PERCENTAGES",      makeSetter(&Config::ENABLE_FOLDER_SIZE_PERCENTAGES)},
+            {"UPDATE_SIZES_ON_CLOSE",               makeSetter(&Config::UPDATE_SIZES_ON_CLOSE)},
+            {"SCANNER_THREADS",                     makeSetter(&Config::SCANNER_THREADS)},
         };
         return table;
     }
