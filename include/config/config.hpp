@@ -75,6 +75,7 @@ public:
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
     bool UPDATE_SIZES_ON_CLOSE = true;
 
+    bool SIDEBAR_USAGE_GRADIENT = true;
     bool SIDEBAR_SHOW_USAGE = true;
     bool SIDEBAR_SHOW_NAME = true;
     bool SIDEBAR_SHOW_CHANGE = true;
@@ -345,6 +346,7 @@ private:
             {"SIDEBAR_GROWTH_COLOR",                makeSetter(&Config::SIDEBAR_GROWTH_COLOR),                true},
             {"SIDEBAR_SHRINK_COLOR",                makeSetter(&Config::SIDEBAR_SHRINK_COLOR),                true},
             {"SIDEBAR_USAGE_COLORS",                makeSetter(&Config::SIDEBAR_USAGE_COLORS),                true},
+            {"SIDEBAR_USAGE_GRADIENT",              makeSetter(&Config::SIDEBAR_USAGE_GRADIENT),              true},
             {"SIDEBAR_SHOW_USAGE",                   makeSetter(&Config::SIDEBAR_SHOW_USAGE),                   true},
             {"SIDEBAR_SHOW_NAME",                    makeSetter(&Config::SIDEBAR_SHOW_NAME),                    true},
             {"SIDEBAR_SHOW_CHANGE",                  makeSetter(&Config::SIDEBAR_SHOW_CHANGE),                  true},

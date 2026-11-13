@@ -48,9 +48,10 @@ std::string usageText(double usage) {
     return ss.str();
 }
 
-// Gradient between the colors set by the user
+// Color set by the user for a percentage, blended with the next one if the gradient is enabled
 Color usageColor(double usage) {
-    const auto& stops = Config::get().SIDEBAR_USAGE_COLORS;
+    const Config& config = Config::get();
+    const auto& stops = config.SIDEBAR_USAGE_COLORS;
     if (stops.empty()) {
         return Color::GrayDark;
     }
@@ -70,7 +71,7 @@ Color usageColor(double usage) {
     }
 
     const auto current = std::prev(next);
-    if (next == stops.end()) {
+    if (next == stops.end() || !config.SIDEBAR_USAGE_GRADIENT) {
         return rgb(*current);
     }
 
