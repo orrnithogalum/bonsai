@@ -48,14 +48,33 @@ std::string usageText(double usage) {
     return ss.str();
 }
 
-// From green (nothing) to orange (half of the directory) to red (all of it)
+// Gradient between the colors set by the user
 Color usageColor(double usage) {
-    const Color low = Color::RGB(95, 215, 135);
-    const Color medium = Color::RGB(255, 175, 95);
-    const Color high = Color::RGB(255, 95, 95);
+    const auto& stops = Config::get().SIDEBAR_USAGE_COLORS;
+    if (stops.empty()) {
+        return Color::GrayDark;
+    }
 
-    return usage < 0.5 ? Color::Interpolate(usage * 2.0, low, medium)
-                       : Color::Interpolate(usage * 2.0 - 1.0, medium, high);
+    const auto rgb = [](const Config::ColorStop& stop) {
+        return Color::RGB(stop.color[0], stop.color[1], stop.color[2]);
+    };
+
+    const double percentage = usage * 100.0;
+    const auto next = std::find_if(stops.begin(), stops.end(), [percentage](const Config::ColorStop& stop) {
+        return stop.percentage > percentage;
+    });
+
+    // Before the first color or after the last one
+    if (next == stops.begin()) {
+        return rgb(stops.front());
+    }
+
+    const auto current = std::prev(next);
+    if (next == stops.end()) {
+        return rgb(*current);
+    }
+
+    return Color::Interpolate((percentage - current->percentage) / (next->percentage - current->percentage), rgb(*current), rgb(*next));
 }
 
 // Number of items directly inside a directory, empty if it can't be read

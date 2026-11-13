@@ -15,6 +15,7 @@ Explanation:
 
 #include <ftxui/component/component.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <filesystem>
@@ -32,6 +33,12 @@ namespace fs = std::filesystem;
 
 class Config {
 public:
+    // Color used from a given percentage
+    struct ColorStop {
+        double percentage;
+        std::array<int, 3> color;
+    };
+
     std::vector<std::array<int, 3>> CHART_COLORS;
 
     std::string SIDEBAR_SELECTED_FOLDER_ICON;
@@ -48,6 +55,13 @@ public:
 
     std::array<int, 3> SIDEBAR_GROWTH_COLOR = {255, 175, 95};
     std::array<int, 3> SIDEBAR_SHRINK_COLOR = {95, 125, 255};
+
+    // Always sorted by percentage
+    std::vector<ColorStop> SIDEBAR_USAGE_COLORS = {
+        {0, {95, 215, 135}},
+        {50, {255, 175, 95}},
+        {100, {255, 95, 95}}
+    };
 
     int CHART_MAX_GENERATIONS = 4;
     int CHART_MIN_SLICES = 10;
@@ -277,6 +291,27 @@ private:
         return parseColor(v);
     }
 
+    // One line, like [0: {R, G, B}, 50: {R, G, B}]
+    static std::vector<ColorStop> parseValue(std::vector<ColorStop>*, const std::string& v) {
+        std::vector<ColorStop> stops;
+        std::stringstream ss(v.substr(0, v.find('#')));
+        std::string stop;
+
+        while (std::getline(ss, stop, '}')) {
+            size_t color_start = stop.find('{');
+            if (color_start == std::string::npos) continue;
+
+            size_t start = stop.find_first_not_of("[, \t");
+            stops.push_back(ColorStop{std::stod(stop.substr(start)), parseColor(stop.substr(color_start))});
+        }
+
+        std::stable_sort(stops.begin(), stops.end(), [](const ColorStop& a, const ColorStop& b) {
+            return a.percentage < b.percentage;
+        });
+
+        return stops;
+    }
+
     using Setter = std::function<void(Config&, const std::string&)>;
 
     struct FieldSpec {
@@ -309,6 +344,7 @@ private:
             {"SIDEBAR_SHRINK_ICON",                 makeSetter(&Config::SIDEBAR_SHRINK_ICON),                 true},
             {"SIDEBAR_GROWTH_COLOR",                makeSetter(&Config::SIDEBAR_GROWTH_COLOR),                true},
             {"SIDEBAR_SHRINK_COLOR",                makeSetter(&Config::SIDEBAR_SHRINK_COLOR),                true},
+            {"SIDEBAR_USAGE_COLORS",                makeSetter(&Config::SIDEBAR_USAGE_COLORS),                true},
             {"SIDEBAR_SHOW_USAGE",                   makeSetter(&Config::SIDEBAR_SHOW_USAGE),                   true},
             {"SIDEBAR_SHOW_NAME",                    makeSetter(&Config::SIDEBAR_SHOW_NAME),                    true},
             {"SIDEBAR_SHOW_CHANGE",                  makeSetter(&Config::SIDEBAR_SHOW_CHANGE),                  true},
