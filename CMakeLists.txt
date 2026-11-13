@@ -16,7 +16,13 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/ArthurSonzogni/ftxui.git
   GIT_TAG v7.0.3
 )
-FetchContent_MakeAvailable(ftxui)
+
+FetchContent_Declare(
+  tomlplusplus
+  GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
+  GIT_TAG v3.4.0
+)
+FetchContent_MakeAvailable(ftxui tomlplusplus)
 
 set(SRC
     src/main.cpp
@@ -69,4 +75,5 @@ target_link_libraries(bonsai
     ftxui::screen
     ftxui::dom
     ftxui::component
+    tomlplusplus::tomlplusplus
 )
