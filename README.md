@@ -72,7 +72,9 @@ bonsai --version   # print the version
 
 ## Configuration
 
-The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format.
+The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai never modifies it: the last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
+
+If you used a version with a `bonsai.conf` file, it's converted to `bonsai.toml` on the first launch. The old file isn't used anymore and can be deleted.
 
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `app.enable_folder_size_percentages` → show the size changes
