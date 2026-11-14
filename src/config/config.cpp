@@ -105,10 +105,10 @@ const char* read(const toml::node& node, std::array<int, 3>& out) {
 }
 
 const char* read(const toml::node& node, std::vector<std::array<int, 3>>& out) {
-    constexpr const char* expected = "a list of colors: [[R, G, B], ...], from 0 to 255";
+    constexpr const char* expected = "a list of at least one color: [[R, G, B], ...], from 0 to 255";
 
     const toml::array* values = node.as_array();
-    if (!values) return expected;
+    if (!values || values->empty()) return expected;
 
     std::vector<std::array<int, 3>> colors(values->size());
     for (size_t i = 0; i < colors.size(); i++) {
@@ -151,7 +151,10 @@ const std::vector<Field>& fields() {
         field("sidebar.colors.shrink",               &Config::SIDEBAR_SHRINK_COLOR),
 
         field("chart.max_size_threshold_percentage", &Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE),
-        field("chart.max_generations",               &Config::CHART_MAX_GENERATIONS),
+        {"chart.max_generations", [](const toml::node& node, Config& config) {
+            const char* error = read(node, config.CHART_MAX_GENERATIONS);
+            return error || config.CHART_MAX_GENERATIONS < 1 ? "an integer above 0" : nullptr;
+        }},
         field("chart.min_slices",                    &Config::CHART_MIN_SLICES),
         field("chart.dim_factor",                    &Config::CHART_DIM_FACTOR),
         field("chart.colors",                        &Config::CHART_COLORS),
