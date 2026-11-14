@@ -129,7 +129,7 @@ int main(int argc, char* argv[]) {
         return false;
     });
 
-    auto error_modal = BonsaiModalError::error(result.reason,
+    auto error_modal = BonsaiModalError::error("Error during file / folder removal.", result.reason,
         [&show_error_modal](){
             show_error_modal = false;
         }
