@@ -4,14 +4,19 @@
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
 
+#include <atomic>
 #include <fstream>
 #include <functional>
+#include <list>
+#include <mutex>
 #include <optional>
 #include <pwd.h>
 #include <stdexcept>
 #include <unistd.h>
 
 namespace {
+
+std::atomic<const Config*> current{nullptr};
 
 fs::path homePath() {
     const auto* pw = getpwuid(getuid());
@@ -180,29 +185,54 @@ void apply(const toml::table& file, const std::string& name, Config& config) {
 }
 
 const Config& Config::get() {
-    static const Config instance = load();
-    return instance;
+    [[maybe_unused]] static const bool loaded = (set(load()), true);
+    return *current.load();
+}
+
+Config Config::read() {
+    const fs::path path = configPath();
+    return parse(path, path.filename().string());
+}
+
+void Config::replace(Config next) {
+    next.configured_sidebar_width = next.SIDEBAR_WIDTH;
+    if (next.configured_sidebar_width == configured_sidebar_width) {
+        next.SIDEBAR_WIDTH = SIDEBAR_WIDTH;
+    }
+
+    *this = std::move(next);
+    set(*this);
+}
+
+void Config::set(Config config) {
+    // Previous configs are never freed: other threads could still be reading them, and they are tiny
+    static std::mutex mutex;
+    static std::list<Config> configs;
+
+    std::lock_guard<std::mutex> lock(mutex);
+    configs.push_back(std::move(config));
+    current.store(&configs.back());
 }
 
 Config Config::load() {
     const fs::path path = configPath();
     ensureConfigFile(path);
 
-    Config config = parse(path);
+    Config config = parse(path, path.string());
     config.loadSidebarWidth();
     return config;
 }
 
-Config Config::parse(const fs::path& path) {
+Config Config::parse(const fs::path& path, const std::string& name) {
     Config config;
 
     // Settings missing from the file of the user keep their default value
     apply(toml::parse(defaultConfig()), "default config", config);
 
     try {
-        apply(toml::parse_file(path.string()), path.string(), config);
+        apply(toml::parse_file(path.string()), name, config);
     } catch (const toml::parse_error& error) {
-        throw std::runtime_error(path.string() + ":" + std::to_string(error.source().begin.line)
+        throw std::runtime_error(name + ":" + std::to_string(error.source().begin.line)
                                  + ": " + std::string(error.description()));
     }
 

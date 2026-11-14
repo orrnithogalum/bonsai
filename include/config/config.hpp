@@ -47,8 +47,17 @@ public:
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
     bool UPDATE_SIZES_ON_CLOSE = true;
 
-    // Loaded once at first access, throws if the config file is invalid
+    /* Current config:
+    - Loaded at first access, throws if the config file is invalid
+    - Can be called from any thread, the reference stays valid even if the config is replaced
+    */
     static const Config& get();
+
+    // Read the config file again, without replacing the current config. Throws if it's invalid
+    static Config read();
+
+    // Become the `next` config and make it the current one. The sidebar isn't resized, unless its width was changed in the file
+    void replace(Config next);
 
     /* Save the width of the sidebar:
     - It has its own file, so that the config file of the user is never modified
@@ -66,5 +75,8 @@ private:
     void loadSidebarWidth();
 
     static Config load();
-    static Config parse(const fs::path& path);
+    static void set(Config config);
+
+    // `name` is how the file is called in errors
+    static Config parse(const fs::path& path, const std::string& name);
 };
