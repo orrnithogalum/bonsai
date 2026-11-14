@@ -1,4 +1,5 @@
 #include "../../include/config/config.hpp"
+#include "../../include/config/legacy_config.hpp"
 
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
@@ -25,17 +26,28 @@ fs::path sidebarWidthPath() {
     return homePath() / ".local/state/bonsai/sidebar_width";
 }
 
-// Create the config file with the default one if it doesn't exist
+std::string_view defaultConfig() {
+    return {reinterpret_cast<const char*>(bonsai_default), bonsai_default_len};
+}
+
+// Create the config file if it doesn't exist, from the old one if there is one, else with the default one
 void ensureConfigFile(const fs::path& path) {
     if (fs::exists(path)) {
         return;
+    }
+
+    std::string config(defaultConfig());
+
+    const fs::path legacy_path = fs::path(path).replace_extension(".conf");
+    if (fs::exists(legacy_path)) {
+        config = LegacyConfig::toToml(legacy_path, config);
     }
 
     std::error_code ec;
     fs::create_directories(path.parent_path(), ec);
 
     std::ofstream out(path, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(bonsai_default), bonsai_default_len);
+    out << config;
     out.close();
 
     if (!out) {
@@ -182,7 +194,7 @@ Config Config::parse(const fs::path& path) {
     Config config;
 
     // Settings missing from the file of the user keep their default value
-    apply(toml::parse(std::string_view(reinterpret_cast<const char*>(bonsai_default), bonsai_default_len)), "default config", config);
+    apply(toml::parse(defaultConfig()), "default config", config);
 
     try {
         apply(toml::parse_file(path.string()), path.string(), config);
