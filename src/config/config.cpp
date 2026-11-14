@@ -23,10 +23,6 @@ fs::path homePath() {
     return pw && pw->pw_dir ? pw->pw_dir : "";
 }
 
-fs::path configPath() {
-    return homePath() / ".config/bonsai/bonsai.toml";
-}
-
 fs::path sidebarWidthPath() {
     return homePath() / ".local/state/bonsai/sidebar_width";
 }
@@ -189,8 +185,12 @@ const Config& Config::get() {
     return *current.load();
 }
 
+fs::path Config::path() {
+    return homePath() / ".config/bonsai/bonsai.toml";
+}
+
 Config Config::read() {
-    const fs::path path = configPath();
+    const fs::path path = Config::path();
     return parse(path, path.filename().string());
 }
 
@@ -215,7 +215,7 @@ void Config::set(Config config) {
 }
 
 Config Config::load() {
-    const fs::path path = configPath();
+    const fs::path path = Config::path();
     ensureConfigFile(path);
 
     Config config = parse(path, path.string());

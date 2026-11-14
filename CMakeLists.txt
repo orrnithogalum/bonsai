@@ -28,6 +28,7 @@ set(SRC
     src/main.cpp
 
     src/config/config.cpp
+    src/config/config_watcher.cpp
     src/config/legacy_config.cpp
 
     src/core/app_data.cpp

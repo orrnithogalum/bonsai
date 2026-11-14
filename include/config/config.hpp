@@ -53,6 +53,8 @@ public:
     */
     static const Config& get();
 
+    static fs::path path();
+
     // Read the config file again, without replacing the current config. Throws if it's invalid
     static Config read();
 

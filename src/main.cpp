@@ -2,6 +2,7 @@
 #include "../include/ui/modal_error.hpp"
 #include "../include/ui/modal_save.hpp"
 #include "../include/config/config.hpp"
+#include "../include/config/config_watcher.hpp"
 #include "../include/core/app_data.hpp"
 #include "../include/core/scanner.hpp"
 #include "../include/ui/piechart.hpp"
@@ -79,13 +80,15 @@ int main(int argc, char* argv[]) {
     data->path = std::make_shared<std::string>(default_path);
     data->selected = std::make_shared<int>(0);
 
-    /* Init confirm, error & save modals
+    /* Init confirm, error, save & config error modals
     - Allow quitting modal with button
     - Allow quitting modal with escape key
     */
     bool show_confirm_modal = false;
     bool show_error_modal = false;
     bool show_save_modal = false;
+    bool show_config_modal = false;
+    std::string config_error;
     Scanner::ScannerRemoveResult result = Scanner::ScannerRemoveResult{"", false};
     Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
 
@@ -153,6 +156,21 @@ int main(int argc, char* argv[]) {
     save_modal = CatchEvent(save_modal, [&show_save_modal](Event event) {
         if(event == Event::Escape) {
             show_save_modal = false;
+            return true;
+        }
+
+        return false;
+    });
+
+    auto config_modal = BonsaiModalError::error("The new config is invalid, the previous one is still used.", config_error,
+        [&show_config_modal](){
+            show_config_modal = false;
+        }
+    );
+
+    config_modal = CatchEvent(config_modal, [&show_config_modal](Event event) {
+        if(event == Event::Escape) {
+            show_config_modal = false;
             return true;
         }
 
@@ -233,13 +251,14 @@ int main(int argc, char* argv[]) {
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
     window |= Modal(save_modal, &show_save_modal);
+    window |= Modal(config_modal, &show_config_modal);
 
     // Let the app handle Ctrl+C, so that it closes the same way as with q
     screen.ForceHandleCtrlC(false);
 
     // Quit with q, allow sidebar resize with arrow keys
     auto app = CatchEvent(window, [&](Event event) {
-        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal;
+        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_config_modal;
 
         if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
             screen.Exit();
@@ -274,11 +293,48 @@ int main(int argc, char* argv[]) {
         return false;
     });
 
+    /* Reload the config when its file changes
+    - The watcher has its own thread, so everything is done in tasks posted to the UI thread
+    */
+    ConfigWatcher config_watcher(
+        [&](Config next) {
+            screen.Post(Closure([&, next = std::move(next)] {
+                const bool percentages_enabled = !config.ENABLE_FOLDER_SIZE_PERCENTAGES && next.ENABLE_FOLDER_SIZE_PERCENTAGES;
+
+                config.replace(next);
+                show_config_modal = false;
+
+                // The saved sizes aren't loaded while percentages are disabled
+                if(percentages_enabled) {
+                    scanner.loadSnapshot();
+                }
+
+                {
+                    // Wake up both pie and menu on change
+                    std::lock_guard<std::mutex> lock(data->cv_mutex);
+                    data->menu_path_changed = true;
+                    data->pie_path_changed = true;
+                }
+
+                data->cv.notify_all();
+            }));
+            screen.PostEvent(Event::Custom);
+        },
+        [&](std::string error) {
+            screen.Post(Closure([&, error = std::move(error)] {
+                config_error = error;
+                show_config_modal = true;
+            }));
+            screen.PostEvent(Event::Custom);
+        }
+    );
+
     // Render UI
     screen.Loop(app);
 
 
     // Stop app
+    config_watcher.stop();
     scanner.stop();
     AppData::stop(data);
 
