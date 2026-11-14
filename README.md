@@ -40,7 +40,6 @@ Before compiling, make sure you have:
 
 - rgb compliant terminal
 - cmake and a c compiler
-- xxd (usually installed if you have vim)
 
 ## Usage
 

@@ -71,7 +71,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl git \
-            build-essential cmake ninja-build ccache pkg-config xxd binutils
+            build-essential cmake ninja-build ccache pkg-config binutils
 
       - name: Checkout
         uses: actions/checkout@v7

@@ -42,29 +42,21 @@ set(SRC
     src/ui/piechart.cpp
 )
 
-# Embed default config
-file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/gen)
-
-set(GENERATED_HEADER_NAME defaults)
+# Embed default config, byte for byte
 set(DEFAULT_CONF ${CMAKE_CURRENT_SOURCE_DIR}/res/bonsai.default.toml)
-set(GENERATED_HEADER ${CMAKE_CURRENT_BINARY_DIR}/gen/${GENERATED_HEADER_NAME}.hpp)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${DEFAULT_CONF})
 
-add_custom_command(
-    OUTPUT ${GENERATED_HEADER}
+file(READ ${DEFAULT_CONF} DEFAULT_CONF_BYTES HEX)
+string(REGEX REPLACE "(..)" "0x\\1," DEFAULT_CONF_BYTES "${DEFAULT_CONF_BYTES}")
 
-    COMMAND xxd -i -n bonsai_default ${DEFAULT_CONF} > ${GENERATED_HEADER}
-    COMMAND sed -i -E "s/^(unsigned )/inline \\1/" ${GENERATED_HEADER}
+file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/gen/defaults.hpp CONTENT
+"inline unsigned char bonsai_default[] = {${DEFAULT_CONF_BYTES}};
+inline unsigned int bonsai_default_len = sizeof(bonsai_default);
+")
 
-    DEPENDS ${DEFAULT_CONF}
-    COMMENT "Embedding default config into ${GENERATED_HEADER}"
-    VERBATIM
-)
-
-add_custom_target(generate_bonsai_conf_header ALL DEPENDS ${GENERATED_HEADER})
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 add_executable(bonsai ${SRC})
-add_dependencies(bonsai generate_bonsai_conf_header)
 
 target_compile_definitions(bonsai PRIVATE
     BONSAI_VERSION="${BONSAI_VERSION}"
