@@ -27,6 +27,8 @@ FetchContent_MakeAvailable(ftxui tomlplusplus)
 set(SRC
     src/main.cpp
 
+    src/config/config.cpp
+
     src/core/app_data.cpp
     src/core/dir_tree.cpp
     src/core/scanner.cpp
