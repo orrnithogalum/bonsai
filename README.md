@@ -72,11 +72,11 @@ bonsai --version   # print the version
 
 ## Configuration
 
-The configuration file is created on first launch at `~/.config/bonsai/bonsai.conf`.
+The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format.
 
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
-- `ENABLE_FOLDER_SIZE_PERCENTAGES` → show the size changes
-- `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
+- `app.enable_folder_size_percentages` → show the size changes
+- `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
 
 ## Installation
 ### Arch Linux (AUR)

@@ -1,12 +1,11 @@
 /* CONFIG
 Explanation:
-- This class handles loading Bonsai's configuration from ~/.config/bonsai/bonsai.conf
+- This class handles loading Bonsai's configuration from ~/.config/bonsai/bonsai.toml
 - It provides default values if the file doesn't exist
 - Configuration values include sidebar icons, chart parameters, colors, and UI sizing
 - Singleton pattern ensures only one Config object exists at runtime
-- The parser reads key=value lines, trims whitespace, and converts to the appropriate type
-- Complex values (like CHART_COLORS) are parsed from array blocks in the config
-- All file I/O, directory creation, and parsing errors are safely handled
+- The file is in TOML and parsed with toml++, only included in config.cpp as it's slow to compile
+- The file of the user is never modified
 */
 
 #pragma once

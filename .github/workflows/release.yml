@@ -137,7 +137,7 @@ jobs:
           cp build/bonsai "dist/${pkg}/"
           cp README.md "dist/${pkg}/"
           cp LICENSE "dist/${pkg}/"
-          cp res/bonsai.default.conf "dist/${pkg}/"
+          cp res/bonsai.default.toml "dist/${pkg}/"
 
           strip --strip-unneeded "dist/${pkg}/bonsai"
 

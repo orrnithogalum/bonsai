@@ -39,6 +39,13 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
+    try {
+        Config::get();
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << std::endl;
+        return 1;
+    }
+
     auto config = Config::get();
     auto screen = ScreenInteractive::Fullscreen();
     auto default_path = argc == 1 ? fs::current_path() : fs::weakly_canonical(argv[1]);
@@ -239,7 +246,7 @@ int main(int argc, char* argv[]) {
             return true;
         }
 
-        // Save sizes right now, whatever UPDATE_SIZES_ON_CLOSE is
+        // Save sizes right now, whatever app.update_sizes_on_close is
         if((event == Event::Character('s') || event == Event::Character('S')) && !modal_open) {
             save_result = scanner.snapshot();
             show_save_modal = true;

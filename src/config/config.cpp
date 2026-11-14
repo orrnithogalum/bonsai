@@ -1,12 +1,12 @@
 #include "../../include/config/config.hpp"
 
 #include <gen/defaults.hpp>
+#include <toml++/toml.hpp>
 
 #include <fstream>
 #include <functional>
 #include <optional>
 #include <pwd.h>
-#include <sstream>
 #include <stdexcept>
 #include <unistd.h>
 
@@ -18,7 +18,7 @@ fs::path homePath() {
 }
 
 fs::path configPath() {
-    return homePath() / ".config/bonsai/bonsai.conf";
+    return homePath() / ".config/bonsai/bonsai.toml";
 }
 
 fs::path sidebarWidthPath() {
@@ -43,173 +43,123 @@ void ensureConfigFile(const fs::path& path) {
     }
 }
 
-static void trim(std::string& s) {
-    size_t start = s.find_first_not_of(" \t");
-    if (start == std::string::npos) { s.clear(); return; }
-    size_t end = s.find_last_not_of(" \t");
-    s = s.substr(start, end - start + 1);
-}
-
-static std::string unquote(const std::string& value) {
-    if (value.size() < 2) return value;
-    return value.substr(1, value.size() - 2);
-}
-
-static std::array<int, 3> parseColor(const std::string& value) {
-    std::stringstream ss(value);
-    std::array<int, 3> color{};
-    char c;
-    ss >> c >> color[0] >> c >> color[1] >> c >> color[2];
-    return color;
-}
-
-/* Declarative field table
-- Source for every "simple" config field (as in anything that is one key = one value)
-- Previously this lived as separate hand-written lists that had to be kept in sync by hand.
-  CHART_COLORS is the one field that can't fit in this table, since parsing it consumes multiple lines from the stream;
-  It's still handled as a special case in parseConfigFile().
+/* Read a value of the config file:
+- One overload per type of setting
+- They return what was expected if the value doesn't have the right type, nullptr if everything went well
 */
-static int parseValue(int*, const std::string& v) {
-    return std::stoi(v);
-}
+const char* read(const toml::node& node, int& out) {
+    const auto value = node.is_integer() ? node.value<int>() : std::nullopt;
+    if (!value) return "an integer";
 
-static double parseValue(double*, const std::string& v) {
-    return std::stod(v);
-}
-
-static bool parseValue(bool*, const std::string& v) {
-    // The value can be followed by a comment
-    return v.substr(0, v.find_first_of(" \t#")) == "true";
-}
-
-static std::string parseValue(std::string*, const std::string& v) {
-    return unquote(v);
-}
-
-static std::array<int, 3> parseValue(std::array<int, 3>*, const std::string& v) {
-    return parseColor(v);
-}
-
-using Setter = std::function<void(Config&, const std::string&)>;
-
-struct FieldSpec {
-    const char* key;
-    Setter setter;
-};
-
-/* Builds a Setter for `member` with zero repetition of its type.
-- T is deduced from the member pointer.
-- parseValue() is picked by overload resolution on that same T.
-*/
-template <typename T> static Setter makeSetter(T Config::* member) {
-    return [member](Config& c, const std::string& v) {
-        c.*member = parseValue(static_cast<T*>(nullptr), v);
-    };
-}
-
-static const std::vector<FieldSpec>& fieldTable() {
-    static const std::vector<FieldSpec> table = {
-        {"SIDEBAR_WIDTH",                       makeSetter(&Config::SIDEBAR_WIDTH)},
-        {"SIDEBAR_SELECTED_FOLDER_ICON",        makeSetter(&Config::SIDEBAR_SELECTED_FOLDER_ICON)},
-        {"SIDEBAR_SELECTED_FILE_ICON",          makeSetter(&Config::SIDEBAR_SELECTED_FILE_ICON)},
-        {"SIDEBAR_FOLDER_ICON",                 makeSetter(&Config::SIDEBAR_FOLDER_ICON)},
-        {"SIDEBAR_FILE_ICON",                   makeSetter(&Config::SIDEBAR_FILE_ICON)},
-        {"SIDEBAR_BACK_ICON",                   makeSetter(&Config::SIDEBAR_BACK_ICON)},
-        {"SIDEBAR_SELECTED_SYMLINK_ICON",       makeSetter(&Config::SIDEBAR_SELECTED_SYMLINK_ICON)},
-        {"SIDEBAR_SYMLINK_ICON",                makeSetter(&Config::SIDEBAR_SYMLINK_ICON)},
-        {"SIDEBAR_GROWTH_COLOR",                makeSetter(&Config::SIDEBAR_GROWTH_COLOR)},
-        {"SIDEBAR_SHRINK_COLOR",                makeSetter(&Config::SIDEBAR_SHRINK_COLOR)},
-        {"CHART_MAX_SIZE_THRESHOLD_PERCENTAGE", makeSetter(&Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE)},
-        {"CHART_MAX_GENERATIONS",               makeSetter(&Config::CHART_MAX_GENERATIONS)},
-        {"CHART_MIN_SLICES",                    makeSetter(&Config::CHART_MIN_SLICES)},
-        {"CHART_DIM_FACTOR",                    makeSetter(&Config::CHART_DIM_FACTOR)},
-        {"ENABLE_FOLDER_SIZE_PERCENTAGES",      makeSetter(&Config::ENABLE_FOLDER_SIZE_PERCENTAGES)},
-        {"UPDATE_SIZES_ON_CLOSE",               makeSetter(&Config::UPDATE_SIZES_ON_CLOSE)},
-        {"SCANNER_THREADS",                     makeSetter(&Config::SCANNER_THREADS)},
-    };
-    return table;
-}
-
-static const FieldSpec* findField(const std::string& key) {
-    for (const auto& field : fieldTable()) {
-        if (key == field.key) return &field;
-    }
+    out = *value;
     return nullptr;
 }
 
-static std::vector<std::array<int, 3>> parseColorList(const std::string& firstLineValue, std::ifstream& in) {
-    std::string block;
+const char* read(const toml::node& node, double& out) {
+    const auto value = node.is_number() ? node.value<double>() : std::nullopt;
+    if (!value) return "a number";
 
-    if (firstLineValue.find('[') != std::string::npos) {
-        block += firstLineValue.substr(firstLineValue.find('[') + 1);
-        std::string line;
-
-        while (std::getline(in, line)) {
-            if (line.find(']') != std::string::npos) {
-                block += line.substr(0, line.find(']'));
-                break;
-            }
-            block += line;
-        }
-    }
-
-    std::vector<std::array<int, 3>> colors;
-    std::stringstream ss(block);
-    std::string tuple;
-
-    while (std::getline(ss, tuple, '}')) {
-        size_t start = tuple.find('{');
-        if (start == std::string::npos) continue;
-
-        colors.push_back(parseColor(tuple.substr(start)));
-    }
-
-    return colors;
+    out = *value;
+    return nullptr;
 }
 
-/* Reads a config file and populates a Config object:
-- Ignores empty lines and comments (#)
-- Splits lines by '=' into key/value
-- Trims leading/trailing spaces and tabs
-- Converts values to int, double, or string as appropriate
-- Special handling for CHART_COLORS array block
-*/
-static std::optional<Config> parseConfigFile(const std::string& config_path) {
-    std::ifstream in(config_path);
-    if (!in.is_open()) return std::nullopt;
+const char* read(const toml::node& node, bool& out) {
+    const auto value = node.value_exact<bool>();
+    if (!value) return "true or false";
 
-    Config cfg;
-    std::string line;
+    out = *value;
+    return nullptr;
+}
 
-    while (std::getline(in, line)) {
-        if (line.empty() || line[0] == '#')
-            continue;
+const char* read(const toml::node& node, std::string& out) {
+    const auto value = node.value_exact<std::string>();
+    if (!value) return "a string";
 
-        size_t eq = line.find('=');
-        if (eq == std::string::npos)
-            continue;
+    out = *value;
+    return nullptr;
+}
 
-        std::string key = line.substr(0, eq);
-        std::string value = line.substr(eq + 1);
+const char* read(const toml::node& node, std::array<int, 3>& out) {
+    constexpr const char* expected = "a color: [R, G, B], from 0 to 255";
 
-        trim(key);
-        trim(value);
+    const toml::array* values = node.as_array();
+    if (!values || values->size() != out.size()) return expected;
 
-        try {
-            if (key == "CHART_COLORS") {
-                // Multi-line array block; doesn't fit the single-value
-                // field table, so it's parsed separately.
-                cfg.CHART_COLORS = parseColorList(value, in);
-            } else if (const FieldSpec* field = findField(key)) {
-                field->setter(cfg, value);
-            }
-            // Unknown keys are silently ignored, same as before.
-        } catch (...) {
-            return std::nullopt;
-        }
+    for (size_t i = 0; i < out.size(); i++) {
+        if (read((*values)[i], out[i]) || out[i] < 0 || out[i] > 255) return expected;
     }
 
-    return cfg;
+    return nullptr;
+}
+
+const char* read(const toml::node& node, std::vector<std::array<int, 3>>& out) {
+    constexpr const char* expected = "a list of colors: [[R, G, B], ...], from 0 to 255";
+
+    const toml::array* values = node.as_array();
+    if (!values) return expected;
+
+    std::vector<std::array<int, 3>> colors(values->size());
+    for (size_t i = 0; i < colors.size(); i++) {
+        if (read((*values)[i], colors[i])) return expected;
+    }
+
+    out = std::move(colors);
+    return nullptr;
+}
+
+struct Field {
+    const char* path;
+    std::function<const char*(const toml::node&, Config&)> read;
+};
+
+// The type of the setting is the one of the `member` it's read into
+template <typename T> Field field(const char* path, T Config::* member) {
+    return {path, [member](const toml::node& node, Config& config) {
+        return read(node, config.*member);
+    }};
+}
+
+// Every setting, to add a new one: add it here, in the Config class and in the default config
+const std::vector<Field>& fields() {
+    static const std::vector<Field> fields = {
+        field("app.enable_folder_size_percentages",  &Config::ENABLE_FOLDER_SIZE_PERCENTAGES),
+        field("app.update_sizes_on_close",           &Config::UPDATE_SIZES_ON_CLOSE),
+        field("app.scanner_threads",                 &Config::SCANNER_THREADS),
+
+        field("sidebar.growth_threshold_percentage", &Config::SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE),
+        field("sidebar.width",                       &Config::SIDEBAR_WIDTH),
+        field("sidebar.icons.selected_folder",       &Config::SIDEBAR_SELECTED_FOLDER_ICON),
+        field("sidebar.icons.selected_file",         &Config::SIDEBAR_SELECTED_FILE_ICON),
+        field("sidebar.icons.folder",                &Config::SIDEBAR_FOLDER_ICON),
+        field("sidebar.icons.file",                  &Config::SIDEBAR_FILE_ICON),
+        field("sidebar.icons.back",                  &Config::SIDEBAR_BACK_ICON),
+        field("sidebar.icons.selected_symlink",      &Config::SIDEBAR_SELECTED_SYMLINK_ICON),
+        field("sidebar.icons.symlink",               &Config::SIDEBAR_SYMLINK_ICON),
+        field("sidebar.colors.growth",               &Config::SIDEBAR_GROWTH_COLOR),
+        field("sidebar.colors.shrink",               &Config::SIDEBAR_SHRINK_COLOR),
+
+        field("chart.max_size_threshold_percentage", &Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE),
+        field("chart.max_generations",               &Config::CHART_MAX_GENERATIONS),
+        field("chart.min_slices",                    &Config::CHART_MIN_SLICES),
+        field("chart.dim_factor",                    &Config::CHART_DIM_FACTOR),
+        field("chart.colors",                        &Config::CHART_COLORS),
+    };
+    return fields;
+}
+
+// Replace the settings of `config` with the ones that are in the file, the other ones are left as is
+void apply(const toml::table& file, const std::string& name, Config& config) {
+    for (const auto& field : fields()) {
+        const auto node = file.at_path(field.path);
+        if (!node) {
+            continue;
+        }
+
+        if (const char* expected = field.read(*node.node(), config)) {
+            throw std::runtime_error(name + ":" + std::to_string(node.node()->source().begin.line)
+                                     + ": " + field.path + " must be " + expected);
+        }
+    }
 }
 
 }
@@ -229,12 +179,19 @@ Config Config::load() {
 }
 
 Config Config::parse(const fs::path& path) {
-    auto config = parseConfigFile(path.string());
-    if (!config) {
-        throw std::runtime_error("Invalid config file: " + path.string());
+    Config config;
+
+    // Settings missing from the file of the user keep their default value
+    apply(toml::parse(std::string_view(reinterpret_cast<const char*>(bonsai_default), bonsai_default_len)), "default config", config);
+
+    try {
+        apply(toml::parse_file(path.string()), path.string(), config);
+    } catch (const toml::parse_error& error) {
+        throw std::runtime_error(path.string() + ":" + std::to_string(error.source().begin.line)
+                                 + ": " + std::string(error.description()));
     }
 
-    return *config;
+    return config;
 }
 
 void Config::loadSidebarWidth() {
