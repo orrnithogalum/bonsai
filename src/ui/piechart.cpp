@@ -250,6 +250,9 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
           Used so that children can inherit their parent’s base offset and stack
           correctly inside the parent’s angular span.
 
+        - slice_indexes:
+          Stores the index of each slice (keyed by full path), so that children can refer to their parent.
+
         - slice_colors:
           Stores the computed color and text color for each slice (keyed by full path).
           Allows child entries to derive their color from their parent’s color
@@ -265,6 +268,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
 
         std::map<std::pair<int, std::string>, int> color_indexes_per_parent;
         std::map<std::string, std::pair<Color, Color>> slice_colors;
+        std::map<std::string, int> slice_indexes;
 
         /* Minimum slices:
         - If no top-level entry reaches the size threshold (e.g. lots of equally sized entries),
@@ -376,6 +380,11 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             slice.outer_radius = outer_radius;
             slice.label = entry.path.filename().string();
             slice.sweep = sweep;
+            slice.share = static_cast<double>(entry.size) / root_size;
+
+            const auto parent_index = slice_indexes.find(entry.path.parent_path().string());
+            slice.parent = parent_index == slice_indexes.end() ? -1 : parent_index->second;
+            slice_indexes[entry.path.string()] = static_cast<int>(slices.size());
 
             if(entry.depth == 0) {
                 slice.offset_angle = layer_offsets_per_parent[current_path];
