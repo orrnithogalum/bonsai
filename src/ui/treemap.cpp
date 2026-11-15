@@ -177,11 +177,16 @@ Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scan
                 current_path = *data->path;
             }
 
-            // One empty cell on each side, and one more at the top
-            const Cells cells{1, 2, c.width() / 2 - 2, c.height() / 4 - 3};
+            const int width = c.width() / 2;
+            const int height = c.height() / 4;
+
+            // Same margin as the pie, less if there isn't much room. There is always a line above for the total size
+            const int margin_x = std::clamp(width / 10, 1, 7);
+            const int margin_y = std::clamp(height / 8, 1, 3);
+            const Cells cells{margin_x, margin_y, width - margin_x * 2, height - margin_y * 2};
             drawEntries(c, entries, -1, 1.0, cells);
 
-            c.DrawText(cells.x * 2, 0, FormatUtils::toReadable(scanner->get(current_path), " "));
+            c.DrawText(cells.x * 2, std::max(0, cells.y - 2) * 4, FormatUtils::toReadable(scanner->get(current_path), " "));
 
             // Scanner status
             if (scanner->isRunning()) {
