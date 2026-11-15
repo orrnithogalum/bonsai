@@ -73,6 +73,8 @@ bonsai --version   # print the version
 
 The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai never modifies it: the last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
 
+Changes are applied as soon as the file is saved, except `app.scanner_threads` that needs a restart. If the new config is invalid, bonsai shows why and keeps using the previous one.
+
 If you used a version with a `bonsai.conf` file, it's converted to `bonsai.toml` on the first launch. The old file isn't used anymore and can be deleted.
 
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
