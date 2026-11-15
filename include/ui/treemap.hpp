@@ -7,6 +7,7 @@
 #pragma once
 
 #include "../../include/core/app_data.hpp"
+#include "../../include/core/scanner.hpp"
 
 #include <ftxui/component/component.hpp>
 #include <ftxui/dom/canvas.hpp>
@@ -18,7 +19,7 @@ using namespace ftxui;
 
 class BonsaiTreemap {
 public:
-    static Component treemap(std::shared_ptr<AppData::BonsaiData> data);
+    static Component treemap(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner);
 
 private:
     struct Rect {

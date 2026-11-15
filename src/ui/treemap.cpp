@@ -1,5 +1,7 @@
 #include "../../include/ui/treemap.hpp"
 
+#include "../../include/utils/format.hpp"
+
 #include <ftxui/screen/string.hpp>
 
 #include <algorithm>
@@ -163,19 +165,28 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
     }
 }
 
-Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data) {
-    return Renderer([data] {
-        return canvas([data](Canvas& c) {
+Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner) {
+    return Renderer([data, scanner] {
+        return canvas([data, scanner](Canvas& c) {
             std::vector<AppData::BonsaiPieEntry> entries;
+            fs::path current_path;
 
             {
                 std::lock_guard<std::mutex> lock(data->pie_mutex);
                 entries = *data->pie_entries;
+                current_path = *data->path;
             }
 
             // One empty cell on each side, and one more at the top
             const Cells cells{1, 2, c.width() / 2 - 2, c.height() / 4 - 3};
             drawEntries(c, entries, -1, 1.0, cells);
+
+            c.DrawText(cells.x * 2, 0, FormatUtils::toReadable(scanner->get(current_path), " "));
+
+            // Scanner status
+            if (scanner->isRunning()) {
+                c.DrawText(c.width() - 21, 0, "Scanning...", [](Cell& cell) { cell.foreground_color = Color::White; });
+            }
         }) | flex;
     });
 }
