@@ -1,6 +1,9 @@
 #include "../../include/ui/treemap.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <mutex>
+#include <string>
 
 std::vector<BonsaiTreemap::Rect> BonsaiTreemap::squarify(const std::vector<double>& areas, Rect rect) {
     std::vector<Rect> rects;
@@ -55,4 +58,81 @@ std::vector<BonsaiTreemap::Rect> BonsaiTreemap::squarify(const std::vector<doubl
     // Empty entries don't get a rectangle, but there is still one result per area
     rects.resize(areas.size(), Rect{rect.x, rect.y, 0.0, 0.0});
     return rects;
+}
+
+void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells) {
+    std::vector<int> children;
+    double children_total = 0.0;
+
+    for (size_t i = 0; i < entries.size(); i++) {
+        // Below the top level, the parent isn't displayed if it's missing
+        if (entries[i].parent == parent && (parent != -1 || entries[i].depth == 0)) {
+            children.push_back(static_cast<int>(i));
+            children_total += entries[i].share;
+        }
+    }
+
+    // Also when there are only empty entries
+    if (children_total <= 0.0 || cells.width <= 0 || cells.height <= 0) {
+        return;
+    }
+
+    std::stable_sort(children.begin(), children.end(), [&entries](int a, int b) {
+        return entries[a].share > entries[b].share;
+    });
+
+    // A cell is about twice as high as it is wide
+    constexpr double CELL_RATIO = 2.0;
+    const Rect rect{0.0, 0.0, static_cast<double>(cells.width), cells.height * CELL_RATIO};
+
+    // While scanning, the children can be a bit larger than what their parent was
+    const double scale = rect.width * rect.height / std::max(total, children_total);
+
+    std::vector<double> areas;
+    areas.reserve(children.size());
+    for (int child : children) {
+        areas.push_back(entries[child].share * scale);
+    }
+
+    const std::vector<Rect> rects = squarify(areas, rect);
+
+    for (size_t i = 0; i < children.size(); i++) {
+        const auto& entry = entries[children[i]];
+
+        // The sides are rounded, not the sizes: neighbours share the same side, so there is no gap between them
+        const int left = static_cast<int>(std::lround(rects[i].x));
+        const int right = static_cast<int>(std::lround(rects[i].x + rects[i].width));
+        const int top = static_cast<int>(std::lround(rects[i].y / CELL_RATIO));
+        const int bottom = static_cast<int>(std::lround((rects[i].y + rects[i].height) / CELL_RATIO));
+
+        const Cells entry_cells{cells.x + left, cells.y + top, right - left, bottom - top};
+        if (entry_cells.width <= 0 || entry_cells.height <= 0) {
+            continue;
+        }
+
+        // There are 2x4 dots per cell in a canvas
+        const std::string line(entry_cells.width, ' ');
+        for (int y = 0; y < entry_cells.height; y++) {
+            c.DrawText(entry_cells.x * 2, (entry_cells.y + y) * 4, line, [&entry](Cell& cell) {
+                cell.background_color = entry.color;
+            });
+        }
+    }
+}
+
+Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data) {
+    return Renderer([data] {
+        return canvas([data](Canvas& c) {
+            std::vector<AppData::BonsaiPieEntry> entries;
+
+            {
+                std::lock_guard<std::mutex> lock(data->pie_mutex);
+                entries = *data->pie_entries;
+            }
+
+            // One empty cell on each side, and one more at the top
+            const Cells cells{1, 2, c.width() / 2 - 2, c.height() / 4 - 3};
+            drawEntries(c, entries, -1, 1.0, cells);
+        }) | flex;
+    });
 }

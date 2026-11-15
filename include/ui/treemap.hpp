@@ -6,9 +6,20 @@
 
 #pragma once
 
+#include "../../include/core/app_data.hpp"
+
+#include <ftxui/component/component.hpp>
+#include <ftxui/dom/canvas.hpp>
+
+#include <memory>
 #include <vector>
 
+using namespace ftxui;
+
 class BonsaiTreemap {
+public:
+    static Component treemap(std::shared_ptr<AppData::BonsaiData> data);
+
 private:
     struct Rect {
         double x, y;
@@ -22,4 +33,13 @@ private:
     - `areas` have to be sorted from largest to smallest. If they don't fill `rect`, the space left is at its right or bottom
     */
     static std::vector<Rect> squarify(const std::vector<double>& areas, Rect rect);
+
+    // Same as Rect, but in terminal cells
+    struct Cells {
+        int x, y;
+        int width, height;
+    };
+
+    // Draw the entries that are directly inside of `parent` (-1 for the current directory), which has a share of `total`
+    static void drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells);
 };
