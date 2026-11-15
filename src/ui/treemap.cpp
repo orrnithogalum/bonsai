@@ -1,9 +1,41 @@
 #include "../../include/ui/treemap.hpp"
 
+#include <ftxui/screen/string.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <mutex>
 #include <string>
+
+namespace {
+
+// Cut a label to a width in terminal cells, never in the middle of a character
+std::string fitLabel(const std::string& label, int width) {
+    const std::vector<std::string> glyphs = Utf8ToGlyphs(label);
+    if (static_cast<int>(glyphs.size()) <= width) {
+        return label;
+    }
+
+    // Not even one character and the dots
+    if (width < 3) {
+        return "";
+    }
+
+    // A wide character is followed by an empty glyph, don't keep only half of it
+    int end = width - 2;
+    if (glyphs[end].empty()) {
+        end--;
+    }
+
+    std::string result;
+    for (int i = 0; i < end; i++) {
+        result += glyphs[i];
+    }
+
+    return result + "..";
+}
+
+}
 
 std::vector<BonsaiTreemap::Rect> BonsaiTreemap::squarify(const std::vector<double>& areas, Rect rect) {
     std::vector<Rect> rects;
@@ -117,6 +149,13 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
                 cell.background_color = entry.color;
             });
         }
+
+        // One empty cell on each side of the label
+        const std::string label = fitLabel(entry.label, entry_cells.width - 2);
+        c.DrawText((entry_cells.x + 1) * 2, entry_cells.y * 4, label, [&entry](Cell& cell) {
+            cell.foreground_color = entry.text_color;
+            cell.background_color = entry.color;
+        });
 
         // The first line is kept for the directory itself, its contents are below
         drawEntries(c, entries, children[i], entry.share,
