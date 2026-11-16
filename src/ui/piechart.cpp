@@ -380,6 +380,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             slice.outer_radius = outer_radius;
             slice.label = entry.path.filename().string();
             slice.sweep = sweep;
+            slice.size = entry.size;
             slice.share = static_cast<double>(entry.size) / root_size;
 
             const auto parent_index = slice_indexes.find(entry.path.parent_path().string());

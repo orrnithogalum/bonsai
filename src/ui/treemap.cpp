@@ -6,7 +6,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
 #include <mutex>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -129,7 +131,45 @@ void BonsaiTreemap::drawRect(Canvas& c, const Cells& cells, const Color& color, 
     }
 }
 
-void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells, const Color& background) {
+void BonsaiTreemap::drawInfo(Canvas& c, const AppData::BonsaiPieEntry& entry, const Cells& cells, bool one_line) {
+    const auto style = [&entry](Cell& cell) {
+        cell.foreground_color = entry.text_color;
+        cell.background_color = entry.color;
+    };
+
+    // One empty cell on each side
+    const int width = cells.width - 2;
+    const std::string label = fitLabel(entry.label, width);
+    c.DrawText((cells.x + 1) * 2, cells.y * 4, label, style);
+
+    std::ostringstream percentage;
+    percentage << std::fixed << std::setprecision(1) << entry.share * 100.0 << '%';
+
+    // The last line is only half a line
+    one_line = one_line || cells.height < 3;
+    const int available = one_line ? width - string_width(label) - 2 : width;
+
+    // Only one of them if there isn't enough room for both, the size if possible
+    std::string info = FormatUtils::toReadable(entry.size, " ");
+    const std::string full_info = info + "  " + percentage.str();
+    if (string_width(full_info) <= available) {
+        info = full_info;
+    } else if (string_width(info) > available) {
+        info = percentage.str();
+    }
+
+    if (string_width(info) > available) {
+        return;
+    }
+
+    if (one_line) {
+        c.DrawText((cells.x + 1 + width - string_width(info)) * 2, cells.y * 4, info, style);
+    } else {
+        c.DrawText((cells.x + 1) * 2, (cells.y + 1) * 4, info, style);
+    }
+}
+
+bool BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells, const Color& background) {
     std::vector<int> children;
     double children_total = 0.0;
 
@@ -143,7 +183,7 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
 
     // Also when there are only empty entries
     if (children_total <= 0.0 || cells.width <= 0 || cells.height <= 0) {
-        return;
+        return false;
     }
 
     std::stable_sort(children.begin(), children.end(), [&entries](int a, int b) {
@@ -164,6 +204,7 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
     }
 
     const std::vector<Rect> rects = squarify(areas, rect);
+    bool drawn = false;
 
     for (size_t i = 0; i < children.size(); i++) {
         const auto& entry = entries[children[i]];
@@ -181,17 +222,15 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
 
         drawRect(c, entry_cells, entry.color, background);
 
-        // One empty cell on each side of the label
-        const std::string label = fitLabel(entry.label, entry_cells.width - 2);
-        c.DrawText((entry_cells.x + 1) * 2, entry_cells.y * 4, label, [&entry](Cell& cell) {
-            cell.foreground_color = entry.text_color;
-            cell.background_color = entry.color;
-        });
-
         // The first line is kept for the directory itself, its contents are below and framed with its color
-        drawEntries(c, entries, children[i], entry.share,
-                    Cells{entry_cells.x + 1, entry_cells.y + 1, entry_cells.width - 2, entry_cells.height - 2}, entry.color);
+        const bool has_contents = drawEntries(c, entries, children[i], entry.share,
+                                              Cells{entry_cells.x + 1, entry_cells.y + 1, entry_cells.width - 2, entry_cells.height - 2}, entry.color);
+
+        drawInfo(c, entry, entry_cells, has_contents);
+        drawn = true;
     }
+
+    return drawn;
 }
 
 Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner) {

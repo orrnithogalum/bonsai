@@ -44,6 +44,10 @@ private:
     // Fill a rectangle, except half a cell at its right and bottom to separate it from its neighbours
     static void drawRect(Canvas& c, const Cells& cells, const Color& color, const Color& background);
 
+    // Draw the name of an entry, and its size and percentage if there is enough room: below the name, or next to it if `one_line`
+    static void drawInfo(Canvas& c, const AppData::BonsaiPieEntry& entry, const Cells& cells, bool one_line);
+
     // Draw the entries that are directly inside of `parent` (-1 for the current directory), which has a share of `total` and is filled with `background`
-    static void drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells, const Color& background);
+    // Returns whether anything was drawn
+    static bool drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells, const Color& background);
 };
