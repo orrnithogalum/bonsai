@@ -140,7 +140,10 @@ void BonsaiTreemap::drawInfo(Canvas& c, const AppData::BonsaiPieEntry& entry, co
     // One empty cell on each side
     const int width = cells.width - 2;
     const std::string label = fitLabel(entry.label, width);
-    c.DrawText((cells.x + 1) * 2, cells.y * 4, label, style);
+    c.DrawText((cells.x + 1) * 2, cells.y * 4, label, [&style](Cell& cell) {
+        style(cell);
+        cell.bold = true;
+    });
 
     std::ostringstream percentage;
     percentage << std::fixed << std::setprecision(1) << entry.share * 100.0 << '%';
