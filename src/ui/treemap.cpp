@@ -188,9 +188,9 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
             cell.background_color = entry.color;
         });
 
-        // The first line is kept for the directory itself, its contents are below
+        // The first line is kept for the directory itself, its contents are below and framed with its color
         drawEntries(c, entries, children[i], entry.share,
-                    Cells{entry_cells.x, entry_cells.y + 1, entry_cells.width, entry_cells.height - 1}, entry.color);
+                    Cells{entry_cells.x + 1, entry_cells.y + 1, entry_cells.width - 2, entry_cells.height - 2}, entry.color);
     }
 }
 
