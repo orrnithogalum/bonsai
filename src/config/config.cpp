@@ -1,5 +1,4 @@
 #include "../../include/config/config.hpp"
-#include "../../include/config/legacy_config.hpp"
 
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
@@ -31,24 +30,17 @@ std::string_view defaultConfig() {
     return {reinterpret_cast<const char*>(bonsai_default), bonsai_default_len};
 }
 
-// Create the config file if it doesn't exist, from the old one if there is one, else with the default one
+// Create the config file with the default one if it doesn't exist
 void ensureConfigFile(const fs::path& path) {
     if (fs::exists(path)) {
         return;
-    }
-
-    std::string config(defaultConfig());
-
-    const fs::path legacy_path = fs::path(path).replace_extension(".conf");
-    if (fs::exists(legacy_path)) {
-        config = LegacyConfig::toToml(legacy_path, config);
     }
 
     std::error_code ec;
     fs::create_directories(path.parent_path(), ec);
 
     std::ofstream out(path, std::ios::binary);
-    out << config;
+    out << defaultConfig();
     out.close();
 
     if (!out) {
