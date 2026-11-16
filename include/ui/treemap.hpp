@@ -41,6 +41,9 @@ private:
         int width, height;
     };
 
-    // Draw the entries that are directly inside of `parent` (-1 for the current directory), which has a share of `total`
-    static void drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells);
+    // Fill a rectangle, except half a cell at its right and bottom to separate it from its neighbours
+    static void drawRect(Canvas& c, const Cells& cells, const Color& color, const Color& background);
+
+    // Draw the entries that are directly inside of `parent` (-1 for the current directory), which has a share of `total` and is filled with `background`
+    static void drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells, const Color& background);
 };

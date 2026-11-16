@@ -94,7 +94,42 @@ std::vector<BonsaiTreemap::Rect> BonsaiTreemap::squarify(const std::vector<doubl
     return rects;
 }
 
-void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells) {
+void BonsaiTreemap::drawRect(Canvas& c, const Cells& cells, const Color& color, const Color& background) {
+    // Too small to lose half a cell
+    const bool gap_right = cells.width > 1;
+    const bool gap_bottom = cells.height > 1;
+
+    const auto fill = [&color](Cell& cell) {
+        cell.background_color = color;
+    };
+    const auto fill_half = [&color, &background](Cell& cell) {
+        cell.foreground_color = color;
+        cell.background_color = background;
+    };
+
+    // There are 2x4 dots per cell in a canvas
+    const int full_width = cells.width - gap_right;
+    const std::string line(full_width, ' ');
+
+    for (int y = 0; y < cells.height; y++) {
+        const int dots_x = cells.x * 2;
+        const int dots_y = (cells.y + y) * 4;
+
+        if (gap_bottom && y == cells.height - 1) {
+            for (int x = 0; x < full_width; x++) {
+                c.DrawText(dots_x + x * 2, dots_y, "▀", fill_half);
+            }
+        } else {
+            c.DrawText(dots_x, dots_y, line, fill);
+        }
+
+        if (gap_right) {
+            c.DrawText(dots_x + full_width * 2, dots_y, gap_bottom && y == cells.height - 1 ? "▘" : "▌", fill_half);
+        }
+    }
+}
+
+void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieEntry>& entries, int parent, double total, const Cells& cells, const Color& background) {
     std::vector<int> children;
     double children_total = 0.0;
 
@@ -144,13 +179,7 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
             continue;
         }
 
-        // There are 2x4 dots per cell in a canvas
-        const std::string line(entry_cells.width, ' ');
-        for (int y = 0; y < entry_cells.height; y++) {
-            c.DrawText(entry_cells.x * 2, (entry_cells.y + y) * 4, line, [&entry](Cell& cell) {
-                cell.background_color = entry.color;
-            });
-        }
+        drawRect(c, entry_cells, entry.color, background);
 
         // One empty cell on each side of the label
         const std::string label = fitLabel(entry.label, entry_cells.width - 2);
@@ -161,7 +190,7 @@ void BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
 
         // The first line is kept for the directory itself, its contents are below
         drawEntries(c, entries, children[i], entry.share,
-                    Cells{entry_cells.x, entry_cells.y + 1, entry_cells.width, entry_cells.height - 1});
+                    Cells{entry_cells.x, entry_cells.y + 1, entry_cells.width, entry_cells.height - 1}, entry.color);
     }
 }
 
@@ -184,7 +213,7 @@ Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scan
             const int margin_x = std::clamp(width / 10, 1, 7);
             const int margin_y = std::clamp(height / 8, 1, 3);
             const Cells cells{margin_x, margin_y, width - margin_x * 2, height - margin_y * 2};
-            drawEntries(c, entries, -1, 1.0, cells);
+            drawEntries(c, entries, -1, 1.0, cells, Color::Default);
 
             c.DrawText(cells.x * 2, std::max(0, cells.y - 2) * 4, FormatUtils::toReadable(scanner->get(current_path), " "));
 
