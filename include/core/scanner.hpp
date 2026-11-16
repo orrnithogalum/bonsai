@@ -1,6 +1,6 @@
 /* SCANNER
 Explanation:
-- This class scans a filesystem path and computes the total sizes of directories.
+- This class scans a filesystem path and computes the total disk usage of directories.
 - The scan runs on several threads (see Walker) and stores its results in a tree (see DirTree).
 - A directory is never counted twice, even if it can be reached through two paths.
 - Sizes can be read while the scan is running: they are atomics, so get() never waits for the scan.

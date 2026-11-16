@@ -43,7 +43,7 @@ public:
     };
 
     struct Node {
-        std::atomic<uint64_t> size{0};            // Bytes in this directory and everything below it
+        std::atomic<uint64_t> size{0};            // Bytes used on the disk by this directory and everything below it
         std::atomic<uint64_t> snapped{0};         // Same, as saved by the previous run
         std::atomic<const Block*> children{nullptr}; // nullptr: not listed yet, or no sub-directories
         uint32_t parent = NONE;

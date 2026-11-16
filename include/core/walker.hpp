@@ -1,6 +1,6 @@
 /* WALKER
 Explanation:
-- Scans a directory tree on several threads and fills a DirTree with the size of every directory.
+- Scans a directory tree on several threads and fills a DirTree with the disk usage of every directory.
 - This is the Linux version of fsearch's crawler (walk.rs):
     - One getdents64() call returns a few thousand names together with their type, so a
       directory is read in one or two system calls and only regular files need a stat.

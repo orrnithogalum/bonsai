@@ -1,5 +1,7 @@
 #include "../../include/core/walker.hpp"
 
+#include "../../include/utils/disk_usage.hpp"
+
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
@@ -201,14 +203,14 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
 
             unsigned char type = entry->type;
 
-            // Only regular files need a stat (for their size)
+            // Only regular files need a stat (for their disk usage)
             if (type == TYPE_FILE || type == TYPE_UNKNOWN) {
                 struct stat file;
                 if (fstatat(fd, name, &file, AT_SYMLINK_NOFOLLOW) != 0)
                     continue;
 
                 if (S_ISREG(file.st_mode))
-                    file_bytes += static_cast<uint64_t>(file.st_size);
+                    file_bytes += DiskUsage::of(file);
 
                 if (!S_ISDIR(file.st_mode))
                     continue;
