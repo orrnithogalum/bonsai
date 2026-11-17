@@ -1,6 +1,7 @@
 #include "../../include/ui/piechart.hpp"
 
 #include "../../include/config/config.hpp"
+#include "../../include/utils/disk_usage.hpp"
 #include "../../include/utils/format.hpp"
 
 #include <filesystem>
@@ -126,11 +127,13 @@ void BonsaiPie::collectEntries(const fs::path& dir, std::vector<EntryInfo>& entr
             size = scanner->get(entry.path());
 
         } else if (entry.is_regular_file(ec)) {
-            size = entry.file_size(ec);
+            const auto used = DiskUsage::ofFile(entry.path());
 
             // The file disappeared in the meantime
-            if (ec)
+            if (!used)
                 continue;
+
+            size = *used;
 
         } else {
             continue;
