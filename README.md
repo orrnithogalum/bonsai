@@ -17,6 +17,7 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
   - Labels for each item
 - Built using **CMake** and **FTXUI** for a modern TUI experience
 - Multi-threaded scan, with folder sizes kept in a tree for efficient lookups
+- Sizes are the space really used on the disk (like `du`), not the length of the files
 - Dynamic pie chart updates when navigating between folders in the sidebar  
 - Pie chart highlighting when hovering over folders or files 
 - Asynchronous UI rendering
@@ -77,6 +78,8 @@ The configuration file is created on first launch at `~/.config/bonsai/bonsai.co
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `ENABLE_FOLDER_SIZE_PERCENTAGES` → show the size changes
 - `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
+
+Sizes saved by versions that measured the length of files are ignored: size changes are shown again once new sizes were saved.
 
 ## Installation
 ### Arch Linux (AUR)
