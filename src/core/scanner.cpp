@@ -2,6 +2,7 @@
 
 #include "../../include/config/config.hpp"
 #include "../../include/core/walker.hpp"
+#include "../../include/utils/disk_usage.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -114,9 +115,7 @@ Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
             removed_size = tree.node(removed_dir).size.load();
         }
     } else {
-        std::error_code ec;
-        removed_size = fs::file_size(path, ec);
-        if (ec) removed_size = 0;
+        removed_size = DiskUsage::ofFile(path).value_or(0);
     }
 
     std::error_code ec;
