@@ -83,31 +83,41 @@ int main(int argc, char* argv[]) {
     Scanner::ScannerRemoveResult result = Scanner::ScannerRemoveResult{"", false};
     Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
 
+    auto delete_selected = [data, &scanner, &selected, &result, &show_error_modal] {
+        fs::path selected_path;
+
+        {
+            std::lock_guard<std::mutex> lock(data->menu_mutex);
+            if(selected >= 0 && selected < (int)data->menu_entries->size()) {
+                selected_path = (*data->menu_entries)[selected].path;
+            }
+        }
+
+        // Nothing selected, or ".."
+        if(selected_path.empty()) {
+            return;
+        }
+
+        result = scanner.remove(selected_path);
+
+        if(result.failed) {
+            show_error_modal = true;
+        }
+
+        {
+            // Wake up both pie and menu on change
+            std::lock_guard<std::mutex> lock(data->cv_mutex);
+            data->menu_path_changed = true;
+            data->pie_path_changed = true;
+        }
+
+        data->cv.notify_all();
+    };
+
     auto confirm_modal = BonsaiModalConfirm::confirm(
-        [data, &scanner, &result, &show_confirm_modal, &show_error_modal](){
-            fs::path selected_path;
-
-            {
-                std::lock_guard<std::mutex> lock(data->menu_mutex);
-                selected_path = (*data->menu_entries)[*data->selected].path;
-            }
-
-            result = scanner.remove(selected_path);
-
-            if(result.failed) {
-                show_error_modal = true;
-            }
-
+        [delete_selected, &show_confirm_modal] {
             show_confirm_modal = false;
-
-            {
-                // Wake up both pie and menu on change
-                std::lock_guard<std::mutex> lock(data->cv_mutex);
-                data->menu_path_changed = true;
-                data->pie_path_changed = true;
-            }
-
-            data->cv.notify_all();
+            delete_selected();
         },
         [&]{
             show_confirm_modal = false;
