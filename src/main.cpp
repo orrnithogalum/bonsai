@@ -172,7 +172,13 @@ int main(int argc, char* argv[]) {
     MenuOption option;
 
     auto menu_component = BonsaiMenu::menu(&screen, data, &selected, default_path, option);
-    menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &confirm_selected, &show_confirm_modal](Event event) {
+    menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &confirm_selected, &show_confirm_modal, delete_selected](Event event) {
+        // Shift + delete, ftxui has no name for it
+        if (event == Event::Special("\x1B[3;2~")) {
+            delete_selected();
+            return true;
+        }
+
         if (event == Event::Delete) {
             // Always reopen on cancel, whatever was selected last time
             confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
