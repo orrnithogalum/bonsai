@@ -11,5 +11,5 @@ using namespace ftxui;
 
 class BonsaiModalConfirm {
 public:
-    static Component confirm(std::function<void()> action, std::function<void()> exit);
+    static Component confirm(const std::string& title, const std::string& subtitle, std::function<void()> action, std::function<void()> exit);
 };

@@ -93,6 +93,7 @@ int main(int argc, char* argv[]) {
     Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
 
     auto confirm_modal = BonsaiModalConfirm::confirm(
+        "Are you sure you want to delete the following file / folder?", "This action is irreversible.",
         [data, &scanner, &result, &show_confirm_modal, &show_error_modal](){
             fs::path selected_path;
 

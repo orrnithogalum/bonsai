@@ -1,16 +1,16 @@
 #include "../../include/ui/modal_confirm.hpp"
 
-Component BonsaiModalConfirm::confirm(std::function<void ()> action, std::function<void ()> exit) {
+Component BonsaiModalConfirm::confirm(const std::string& title, const std::string& subtitle, std::function<void ()> action, std::function<void ()> exit) {
     auto component = Container::Horizontal({
         Button("confirm", action, ButtonOption::Ascii()) | bgcolor(Color::Default) | color(Color::SpringGreen2),
         Button("cancel", exit, ButtonOption::Ascii()) | bgcolor(Color::Default) | color(Color::IndianRed),
     });
 
-    component |= Renderer([&](Element inner) {
+    component |= Renderer([title, subtitle](Element inner) {
         return vbox({
             text(""),
-            text("Are you sure you want to delete the following file / folder?") | center,
-            text("This action is irreversible.") | center,
+            text(title) | center,
+            text(subtitle) | center,
             text(""),
             inner | center,
             text(""),
