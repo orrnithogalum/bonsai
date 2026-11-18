@@ -415,8 +415,8 @@ int main(int argc, char* argv[]) {
     menu_thread.join();
     pie_thread.join();
 
-    // Save sizes for the next run
-    if(config.UPDATE_SIZES_ON_CLOSE) {
+    // Save sizes for the next run, unless the old config is still there: it could have disabled this
+    if(config.UPDATE_SIZES_ON_CLOSE && !Config::needsConversion()) {
         scanner.snapshot();
     }
 
