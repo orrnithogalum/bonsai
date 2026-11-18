@@ -9,7 +9,7 @@
 
 namespace {
 
-enum class Type { INTEGER, NUMBER, BOOLEAN, STRING, COLOR, COLORS };
+enum class Type { INTEGER, POSITIVE, NUMBER, BOOLEAN, STRING, COLOR, COLORS };
 
 struct LegacyField {
     const char* old_key;
@@ -34,7 +34,7 @@ constexpr LegacyField FIELDS[] = {
     {"SIDEBAR_GROWTH_COLOR",                "sidebar.colors", "growth",                         Type::COLOR},
     {"SIDEBAR_SHRINK_COLOR",                "sidebar.colors", "shrink",                         Type::COLOR},
     {"CHART_MAX_SIZE_THRESHOLD_PERCENTAGE", "chart",          "max_size_threshold_percentage",  Type::NUMBER},
-    {"CHART_MAX_GENERATIONS",               "chart",          "max_generations",                Type::INTEGER},
+    {"CHART_MAX_GENERATIONS",               "chart",          "max_generations",                Type::POSITIVE},
     {"CHART_MIN_SLICES",                    "chart",          "min_slices",                     Type::INTEGER},
     {"CHART_DIM_FACTOR",                    "chart",          "dim_factor",                     Type::NUMBER},
     {"CHART_COLORS",                        "chart",          "colors",                         Type::COLORS},
@@ -67,6 +67,12 @@ std::string convert(const std::string& value, Type type) {
         case Type::INTEGER:
             return std::to_string(std::stoi(value));
 
+        case Type::POSITIVE: {
+            const int number = std::stoi(value);
+            if (number < 1) throw std::invalid_argument("positive");
+            return std::to_string(number);
+        }
+
         case Type::NUMBER: {
             std::ostringstream ss;
             ss << std::stod(value);
@@ -92,6 +98,8 @@ std::string convert(const std::string& value, Type type) {
             return convertColor(value);
 
         case Type::COLORS: {
+            if (value.find('{') == std::string::npos) throw std::invalid_argument("colors");
+
             std::string result = "[\n";
             for (size_t at = value.find('{'); at != std::string::npos; at = value.find('{', at + 1)) {
                 result += "    " + convertColor(value.substr(at)) + ",\n";
