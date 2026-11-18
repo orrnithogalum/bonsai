@@ -80,7 +80,7 @@ int main(int argc, char* argv[]) {
     data->path = std::make_shared<std::string>(default_path);
     data->selected = std::make_shared<int>(0);
 
-    /* Init confirm, error, save & config error modals
+    /* Init confirm, error, save, config error & config conversion modals
     - Allow quitting modal with button
     - Allow quitting modal with escape key
     */
@@ -88,9 +88,34 @@ int main(int argc, char* argv[]) {
     bool show_error_modal = false;
     bool show_save_modal = false;
     bool show_config_modal = false;
+    bool show_convert_modal = Config::needsConversion();
+    bool show_convert_error_modal = false;
     std::string config_error;
+    std::string convert_error;
     Scanner::ScannerRemoveResult result = Scanner::ScannerRemoveResult{"", false};
     Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
+
+    // Only called from the UI thread
+    auto apply_config = [&](const Config& next) {
+        const bool percentages_enabled = !config.ENABLE_FOLDER_SIZE_PERCENTAGES && next.ENABLE_FOLDER_SIZE_PERCENTAGES;
+
+        config.replace(next);
+        show_config_modal = false;
+
+        // The saved sizes aren't loaded while percentages are disabled
+        if(percentages_enabled) {
+            scanner.loadSnapshot();
+        }
+
+        {
+            // Wake up both pie and menu on change
+            std::lock_guard<std::mutex> lock(data->cv_mutex);
+            data->menu_path_changed = true;
+            data->pie_path_changed = true;
+        }
+
+        data->cv.notify_all();
+    };
 
     auto confirm_modal = BonsaiModalConfirm::confirm(
         "Are you sure you want to delete the following file / folder?", "This action is irreversible.",
@@ -178,6 +203,64 @@ int main(int argc, char* argv[]) {
         return false;
     });
 
+    /* Config conversion:
+    - Asked on the first launch after an update from a version that used bonsai.conf
+    - Cancelling creates the default config, so it's only asked once
+    - Quitting without an answer doesn't create anything, so it's asked again on the next launch
+    */
+    auto cancel_convert = [&] {
+        show_convert_modal = false;
+
+        try {
+            Config::createDefault();
+        } catch (const std::exception& e) {
+            convert_error = e.what();
+            show_convert_error_modal = true;
+        }
+    };
+
+    auto convert_modal = BonsaiModalConfirm::confirm(
+        "Bonsai is now configured with bonsai.toml. Convert your old bonsai.conf?",
+        "It will be renamed to bonsai.conf.old. Cancel to use the default config.",
+        [&] {
+            show_convert_modal = false;
+
+            try {
+                Config::convertOld();
+                apply_config(Config::read());
+                Config::archiveOld();
+            } catch (const std::exception& e) {
+                convert_error = e.what();
+                show_convert_error_modal = true;
+            }
+        },
+        cancel_convert
+    );
+
+    convert_modal = CatchEvent(convert_modal, [cancel_convert](Event event) {
+        if(event == Event::Escape) {
+            cancel_convert();
+            return true;
+        }
+
+        return false;
+    });
+
+    auto convert_error_modal = BonsaiModalError::error("Error while updating the config.", convert_error,
+        [&show_convert_error_modal](){
+            show_convert_error_modal = false;
+        }
+    );
+
+    convert_error_modal = CatchEvent(convert_error_modal, [&show_convert_error_modal](Event event) {
+        if(event == Event::Escape) {
+            show_convert_error_modal = false;
+            return true;
+        }
+
+        return false;
+    });
+
     /* Init menu:
     - Use a container to keep focus through the entire render.
       If a menu component is embeded in a slew of elements, it becomes static
@@ -253,13 +336,16 @@ int main(int argc, char* argv[]) {
     window |= Modal(error_modal, &show_error_modal);
     window |= Modal(save_modal, &show_save_modal);
     window |= Modal(config_modal, &show_config_modal);
+    window |= Modal(convert_modal, &show_convert_modal);
+    window |= Modal(convert_error_modal, &show_convert_error_modal);
 
     // Let the app handle Ctrl+C, so that it closes the same way as with q
     screen.ForceHandleCtrlC(false);
 
     // Quit with q, allow sidebar resize with arrow keys
     auto app = CatchEvent(window, [&](Event event) {
-        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_config_modal;
+        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_config_modal
+            || show_convert_modal || show_convert_error_modal;
 
         if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
             screen.Exit();
@@ -300,24 +386,7 @@ int main(int argc, char* argv[]) {
     ConfigWatcher config_watcher(
         [&](Config next) {
             screen.Post(Closure([&, next = std::move(next)] {
-                const bool percentages_enabled = !config.ENABLE_FOLDER_SIZE_PERCENTAGES && next.ENABLE_FOLDER_SIZE_PERCENTAGES;
-
-                config.replace(next);
-                show_config_modal = false;
-
-                // The saved sizes aren't loaded while percentages are disabled
-                if(percentages_enabled) {
-                    scanner.loadSnapshot();
-                }
-
-                {
-                    // Wake up both pie and menu on change
-                    std::lock_guard<std::mutex> lock(data->cv_mutex);
-                    data->menu_path_changed = true;
-                    data->pie_path_changed = true;
-                }
-
-                data->cv.notify_all();
+                apply_config(next);
             }));
             screen.PostEvent(Event::Custom);
         },
