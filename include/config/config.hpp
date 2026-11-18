@@ -58,6 +58,21 @@ public:
     // Read the config file again, without replacing the current config. Throws if it's invalid
     static Config read();
 
+    /* Old config:
+    - Bonsai used to be configured with bonsai.conf, which can be converted to bonsai.toml
+    - needsConversion() is true when only the old file exists. No file is created and the default config
+      is used, until one of convertOld() or createDefault() is called
+    - They all throw if a file can't be written or renamed
+    */
+    static fs::path oldPath();
+    static bool needsConversion();
+
+    static void convertOld();
+    static void createDefault();
+
+    // Rename bonsai.conf to bonsai.conf.old, without replacing an existing file
+    static void archiveOld();
+
     // Become the `next` config and make it the current one. The sidebar isn't resized, unless its width was changed in the file
     void replace(Config next);
 

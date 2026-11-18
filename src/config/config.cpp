@@ -1,4 +1,5 @@
 #include "../../include/config/config.hpp"
+#include "../../include/config/legacy_config.hpp"
 
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
@@ -30,20 +31,17 @@ std::string_view defaultConfig() {
     return {reinterpret_cast<const char*>(bonsai_default), bonsai_default_len};
 }
 
-// Create the config file with the default one if it doesn't exist
-void ensureConfigFile(const fs::path& path) {
-    if (fs::exists(path)) {
-        return;
-    }
-
+void writeConfigFile(const fs::path& path, std::string_view config) {
     std::error_code ec;
     fs::create_directories(path.parent_path(), ec);
 
     std::ofstream out(path, std::ios::binary);
-    out << defaultConfig();
+    out << config;
     out.close();
 
     if (!out) {
+        // Never leave half of a config
+        fs::remove(path, ec);
         throw std::runtime_error("Can't create " + path.string());
     }
 }
@@ -181,6 +179,46 @@ fs::path Config::path() {
     return homePath() / ".config/bonsai/bonsai.toml";
 }
 
+fs::path Config::oldPath() {
+    return path().replace_extension(".conf");
+}
+
+bool Config::needsConversion() {
+    std::error_code ec;
+    return !fs::exists(path(), ec) && fs::exists(oldPath(), ec);
+}
+
+void Config::convertOld() {
+    if (!std::ifstream(oldPath())) {
+        throw std::runtime_error("Can't read " + oldPath().string());
+    }
+
+    const std::string converted = LegacyConfig::toToml(oldPath(), std::string(defaultConfig()));
+
+    // Check it before writing it: bonsai doesn't start with an invalid config
+    try {
+        Config config;
+        apply(toml::parse(converted), "converted config", config);
+    } catch (const toml::parse_error& error) {
+        throw std::runtime_error("Can't convert " + oldPath().string() + ": " + std::string(error.description()));
+    }
+
+    writeConfigFile(path(), converted);
+}
+
+void Config::createDefault() {
+    writeConfigFile(path(), defaultConfig());
+}
+
+void Config::archiveOld() {
+    const fs::path archive = oldPath().string() + ".old";
+    if (fs::exists(fs::symlink_status(archive))) {
+        throw std::runtime_error("Can't rename bonsai.conf: bonsai.conf.old already exists");
+    }
+
+    fs::rename(oldPath(), archive);
+}
+
 Config Config::read() {
     const fs::path path = Config::path();
     return parse(path, path.filename().string());
@@ -208,9 +246,15 @@ void Config::set(Config config) {
 
 Config Config::load() {
     const fs::path path = Config::path();
-    ensureConfigFile(path);
 
-    Config config = parse(path, path.string());
+    Config config;
+    if (needsConversion()) {
+        apply(toml::parse(defaultConfig()), "default config", config);
+    } else {
+        if (!fs::exists(path)) createDefault();
+        config = parse(path, path.string());
+    }
+
     config.loadSidebarWidth();
     return config;
 }
