@@ -75,6 +75,10 @@ The configuration file is created on first launch at `~/.config/bonsai/bonsai.to
 
 Changes are applied as soon as the file is saved, except `app.scanner_threads` that needs a restart. If the new config is invalid, bonsai shows why and keeps using the previous one.
 
+If you used a version with a `bonsai.conf` file, bonsai asks to convert it on the first launch:
+- `confirm` → your settings are converted to `bonsai.toml`, and the old file is renamed to `bonsai.conf.old`
+- `cancel` → the default config is used, and the old file is left as is. Delete `bonsai.toml` to be asked again
+
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `app.enable_folder_size_percentages` → show the size changes
 - `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
