@@ -24,7 +24,8 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         }
 
         // Always allow going back until default_path is reached
-        if (!fs::equivalent(current_path, default_path)) {
+        std::error_code path_ec; // The current folder may not exist anymore
+        if (!fs::equivalent(current_path, default_path, path_ec)) {
             new_labels.push_back("..");
             new_entries.push_back(AppData::BonsaiMenuEntry{0, 0, "..", "", true});
         }

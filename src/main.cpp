@@ -171,7 +171,8 @@ int main(int argc, char* argv[]) {
             {
                 std::lock_guard<std::mutex> lock(data->menu_mutex);
 
-                if(fs::equivalent(*data->path, default_path)) {
+                std::error_code ec; // The current folder may not exist anymore
+                if(fs::equivalent(*data->path, default_path, ec)) {
                     return true;
                 }
 
