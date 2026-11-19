@@ -197,7 +197,7 @@ int main(int argc, char* argv[]) {
     });
 
     auto menu_container = Container::Vertical({menu_component});
-    std::thread menu_thread(BonsaiMenu::worker, &screen, data, &scanner, default_path);
+    std::thread menu_thread(BonsaiMenu::worker, &screen, data, &selected, &scanner, default_path);
 
 
     /* Init pie:
