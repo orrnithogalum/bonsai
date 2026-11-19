@@ -22,6 +22,7 @@ set(SRC
     src/main.cpp
 
     src/core/app_data.cpp
+    src/core/deleter.cpp
     src/core/dir_tree.cpp
     src/core/scanner.cpp
     src/core/walker.cpp
