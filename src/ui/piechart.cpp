@@ -445,9 +445,9 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
     }
 }
 
-Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path) {
-    return Renderer([data, scanner] {
-        return canvas([data, scanner](Canvas& c) {
+Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const Deleter* deleter, const fs::path& default_path) {
+    return Renderer([data, scanner, deleter] {
+        return canvas([data, scanner, deleter](Canvas& c) {
             int w = c.width();
             int h = c.height();
 
@@ -502,8 +502,10 @@ Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* sca
             // For some reason -4 centers text better
             c.DrawText((w / 2 - label.size() / 2) - 4, h / 2, label);
 
-            // Scanner status
-            if(scanner->isRunning()) {
+            // Scanner & deletion status
+            if(deleter->isRunning()) {
+                c.DrawText(w  - 21, 0, "Deleting...", [](Cell& c) { c.foreground_color = Color::White; });
+            } else if(scanner->isRunning()) {
                 c.DrawText(w  - 21, 0, "Scanning...", [](Cell& c) { c.foreground_color = Color::White; });
             }
 

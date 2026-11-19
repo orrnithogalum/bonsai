@@ -28,6 +28,7 @@ Note that directory sizes aren't computed (scanner's job)
 # pragma once
 
 #include "../../include/core/app_data.hpp"
+#include "../../include/core/deleter.hpp"
 #include "../../include/core/scanner.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
@@ -37,7 +38,7 @@ using namespace ftxui;
 
 class BonsaiPie {
 public:
-    static Component pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path);
+    static Component pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const Deleter* deleter, const fs::path& default_path);
     static void worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path);
 
 private:

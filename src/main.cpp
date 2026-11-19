@@ -249,7 +249,7 @@ int main(int argc, char* argv[]) {
     */
     data->pie_entries = std::make_shared<std::vector<AppData::BonsaiPieEntry>>();
 
-    auto pie_component = BonsaiPie::pie(data, &scanner, default_path);
+    auto pie_component = BonsaiPie::pie(data, &scanner, &deleter, default_path);
     std::thread pie_thread(BonsaiPie::worker, &screen, data, &scanner, default_path);
 
     auto left = Renderer(menu_container, [&] {
