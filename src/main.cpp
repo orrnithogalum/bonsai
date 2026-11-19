@@ -91,7 +91,7 @@ int main(int argc, char* argv[]) {
                 selected_path = (*data->menu_entries)[*data->selected].path;
             }
 
-            result = scanner.remove(selected_path);
+            result = scanner.remove(selected_path, []{});
 
             if(result.failed) {
                 show_error_modal = true;
