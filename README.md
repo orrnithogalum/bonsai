@@ -23,7 +23,7 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
 - Pie chart highlighting when hovering over folders or files 
 - Asynchronous UI rendering
 - User customization via configuration file
-- Ability to remove files / folders
+- Ability to remove files / folders in the background, with sizes updated in real time
 
 > [!TIP]
 > You can check the scan progress in the top-right corner of your terminal.
@@ -62,7 +62,7 @@ bonsai --version   # print the version
 - `RETURN` → if prompted: select button in a modal
 - `RIGHT / LEFT` arrows → if prompted: navigate modal buttons
 - `Y / N` → if prompted to confirm something: confirm / cancel
-- `SUPPR` → delete the selected file / folder
+- `SUPPR` → delete the selected file / folder. If you quit before the end, bonsai finishes the deletion before closing
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)

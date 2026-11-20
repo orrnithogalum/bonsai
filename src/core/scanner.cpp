@@ -5,10 +5,104 @@
 #include "../../include/utils/disk_usage.hpp"
 
 #include <algorithm>
+#include <cerrno>
+#include <cstring>
+#include <dirent.h>
+#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <vector>
 
 namespace {
+
+/* Remover
+- Deletes files one by one, unlike fs::remove_all(), to update the sizes at the same time.
+- Works relative to open directories and never follows symlinks, so nothing outside of the deleted folder can be reached.
+- Returns an error message, empty if everything went well. Entries that are already gone aren't errors.
+*/
+struct Remover {
+    DirTree& tree;
+    const std::function<void()>& on_progress;
+
+    // `parent` is the node of the directory open as `parent_fd`
+    std::string remove(int parent_fd, const std::string& name, const std::string& path, uint32_t parent) {
+        struct stat st;
+        if (fstatat(parent_fd, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+            return error(path);
+
+        if (S_ISDIR(st.st_mode))
+            return removeDirectory(parent_fd, name, path);
+
+        if (unlinkat(parent_fd, name.c_str(), 0) != 0)
+            return error(path);
+
+        // The other types aren't counted by the scan
+        if (S_ISREG(st.st_mode))
+            subtract(parent, DiskUsage::of(st));
+
+        on_progress();
+        return "";
+    }
+
+private:
+    std::string removeDirectory(int parent_fd, const std::string& name, const std::string& path) {
+        const int fd = openat(parent_fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (fd < 0)
+            return error(path);
+
+        DIR* dir = fdopendir(fd);
+        if (!dir) {
+            const std::string message = error(path);
+            close(fd);
+            return message;
+        }
+
+        // Listed before deleting anything, as some filesystems skip entries when a directory changes while it's read
+        std::vector<std::string> names;
+        while (const dirent* entry = readdir(dir)) {
+            const std::string entry_name = entry->d_name;
+            if (entry_name != "." && entry_name != "..")
+                names.push_back(entry_name);
+        }
+
+        const uint32_t id = tree.find(path);
+        std::string message;
+
+        for (const auto& entry_name : names) {
+            message = remove(fd, entry_name, path + "/" + entry_name, id);
+            if (!message.empty())
+                break;
+        }
+
+        closedir(dir);
+        if (!message.empty())
+            return message;
+
+        if (unlinkat(parent_fd, name.c_str(), AT_REMOVEDIR) != 0)
+            return error(path);
+
+        if (id != DirTree::NONE) {
+            // What is left is the directory itself, and files that changed since the scan
+            subtract(id, tree.node(id).size.load());
+            tree.node(id).removed = true;
+        }
+
+        on_progress();
+        return "";
+    }
+
+    // Never more than what was counted in `dir`: it could have changed since the scan, or have been skipped by it
+    void subtract(uint32_t dir, uint64_t bytes) {
+        if (dir != DirTree::NONE)
+            tree.subtract(dir, std::min(bytes, tree.node(dir).size.load()));
+    }
+
+    static std::string error(const std::string& path) {
+        return errno == ENOENT ? "" : std::string(std::strerror(errno)) + ": " + path;
+    }
+};
 
 /* First line of the saved sizes
 - Older versions saved file lengths, without this line. Comparing them to disk usage would show
@@ -52,7 +146,7 @@ void Scanner::loadSnapshot() {
 Scanner::ScannerSnapshotResult Scanner::snapshot() {
     auto config = Config::get();
     if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) {
-        return ScannerSnapshotResult{"ENABLE_FOLDER_SIZE_PERCENTAGES is disabled in the config.", true};
+        return ScannerSnapshotResult{"app.enable_folder_size_percentages is disabled in the config.", true};
     }
 
     // Never replace the saved sizes with the ones of an interrupted scan
@@ -115,49 +209,21 @@ uint64_t Scanner::getSnapped(const fs::path& path) {
     return 0;
 }
 
-Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
+Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path, const std::function<void()>& on_progress) {
     if (this->running) {
         return ScannerRemoveResult{"Scanner hasn't completed yet.", true};
     }
 
-    uint64_t removed_size = 0;
-    uint32_t removed_dir = DirTree::NONE;
-
-    if(fs::is_directory(path)) {
-        removed_dir = tree.find(path.native());
-
-        if (removed_dir != DirTree::NONE) {
-            removed_size = tree.node(removed_dir).size.load();
-        }
-    } else {
-        removed_size = DiskUsage::ofFile(path).value_or(0);
+    const fs::path parent = path.parent_path();
+    const int parent_fd = open(parent.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (parent_fd < 0) {
+        return ScannerRemoveResult{std::string(std::strerror(errno)) + ": " + parent.string(), true};
     }
 
-    std::error_code ec;
-    try {
-        if (fs::is_directory(path)) {
-            fs::remove_all(path, ec);
-        } else {
-            fs::remove(path, ec);
-        }
-    } catch (const fs::filesystem_error&) {}
+    const std::string error = Remover{tree, on_progress}.remove(parent_fd, path.filename().string(), path.native(), tree.find(parent.native()));
+    close(parent_fd);
 
-    if (ec) {
-        return ScannerRemoveResult{ec.message(), true};;
-    }
-
-    // Every directory above the removed entry just got smaller
-    uint32_t parent = tree.find(path.parent_path().native());
-
-    if (parent != DirTree::NONE) {
-        tree.subtract(parent, removed_size);
-    }
-
-    if (removed_dir != DirTree::NONE) {
-        tree.node(removed_dir).removed = true;
-    }
-
-    return ScannerRemoveResult{"", false};;
+    return ScannerRemoveResult{error, !error.empty()};
 }
 
 void Scanner::scan() {

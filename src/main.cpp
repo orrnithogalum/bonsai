@@ -4,6 +4,7 @@
 #include "../include/config/config.hpp"
 #include "../include/config/config_watcher.hpp"
 #include "../include/core/app_data.hpp"
+#include "../include/core/deleter.hpp"
 #include "../include/core/scanner.hpp"
 #include "../include/ui/piechart.hpp"
 #include "../include/ui/treemap.hpp"
@@ -14,6 +15,7 @@
 #include <ftxui/component/event.hpp>
 #include <filesystem>
 
+#include <atomic>
 #include <iostream>
 #include <string>
 #include <unistd.h>
@@ -98,37 +100,6 @@ int main(int argc, char* argv[]) {
     Scanner::ScannerRemoveResult result = Scanner::ScannerRemoveResult{"", false};
     Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
 
-    auto delete_selected = [data, &scanner, &selected, &result, &show_error_modal] {
-        fs::path selected_path;
-
-        {
-            std::lock_guard<std::mutex> lock(data->menu_mutex);
-            if(selected >= 0 && selected < (int)data->menu_entries->size()) {
-                selected_path = (*data->menu_entries)[selected].path;
-            }
-        }
-
-        // Nothing selected, or ".."
-        if(selected_path.empty()) {
-            return;
-        }
-
-        result = scanner.remove(selected_path);
-
-        if(result.failed) {
-            show_error_modal = true;
-        }
-
-        {
-            // Wake up both pie and menu on change
-            std::lock_guard<std::mutex> lock(data->cv_mutex);
-            data->menu_path_changed = true;
-            data->pie_path_changed = true;
-        }
-
-        data->cv.notify_all();
-    };
-
     // Only called from the UI thread
     auto apply_config = [&](const Config& next) {
         const bool percentages_enabled = !config.ENABLE_FOLDER_SIZE_PERCENTAGES && next.ENABLE_FOLDER_SIZE_PERCENTAGES;
@@ -151,11 +122,78 @@ int main(int argc, char* argv[]) {
         data->cv.notify_all();
     };
 
+    /* Deletion:
+    - Runs on its own thread, the explorer and the pie chart are updated while it's in progress
+    - Anything that isn't a wake up is posted to the UI thread
+    */
+    std::atomic<bool> ui_closed{false};
+
+    Deleter deleter(scanner,
+        [data, &screen, &default_path] {
+            // The current folder may have been deleted: go up to the first one that still exists
+            screen.Post(Closure([data, &default_path] {
+                std::lock_guard<std::mutex> lock(data->menu_mutex);
+                std::error_code ec;
+                fs::path path = *data->path;
+
+                while(path != default_path && path.has_relative_path() && !fs::exists(path, ec)) {
+                    path = path.parent_path();
+                }
+
+                if(path == *data->path) {
+                    return;
+                }
+
+                *data->path = path.string();
+
+                std::lock_guard<std::mutex> cv_lock(data->cv_mutex);
+                data->menu_path_changed = true;
+                data->pie_path_changed = true;
+                data->cv.notify_all();
+            }));
+
+            {
+                // Wake up both pie and menu on change
+                std::lock_guard<std::mutex> lock(data->cv_mutex);
+                data->menu_path_changed = true;
+                data->pie_path_changed = true;
+            }
+
+            data->cv.notify_all();
+        },
+        [&](std::string reason) {
+            if(ui_closed) {
+                std::cerr << "Error: " << reason << std::endl;
+                return;
+            }
+
+            screen.Post(Closure([&, reason = std::move(reason)] {
+                result = Scanner::ScannerRemoveResult{reason, true};
+                show_error_modal = true;
+            }));
+            screen.PostEvent(Event::Custom);
+        }
+    );
+
+    // Path of the highlighted entry, empty in an empty folder or on ".."
+    auto selected_entry = [data, &selected]() -> fs::path {
+        std::lock_guard<std::mutex> lock(data->menu_mutex);
+
+        if(selected >= 0 && selected < (int)data->menu_entries->size()) {
+            return (*data->menu_entries)[selected].path;
+        }
+
+        return {};
+    };
+
+    // Set when the modal opens: the entries can move before the answer
+    fs::path delete_path;
+
     auto confirm_modal = BonsaiModalConfirm::confirm(
         "Are you sure you want to delete the following file / folder?", "This action is irreversible.",
-        [delete_selected, &show_confirm_modal] {
+        [&deleter, &delete_path, &show_confirm_modal] {
             show_confirm_modal = false;
-            delete_selected();
+            deleter.remove(delete_path);
         },
         [&]{
             show_confirm_modal = false;
@@ -284,17 +322,26 @@ int main(int argc, char* argv[]) {
     MenuOption option;
 
     auto menu_component = BonsaiMenu::menu(&screen, data, &selected, &config.SIDEBAR_WIDTH, default_path, option);
-    menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &confirm_selected, &show_confirm_modal, delete_selected](Event event) {
+    menu_component = CatchEvent(menu_component, [data, &deleter, &default_path, &delete_path, &confirm_selected, &show_confirm_modal, selected_entry](Event event) {
         // Shift + delete, ftxui has no name for it
         if (event == Event::Special("\x1B[3;2~")) {
-            delete_selected();
+            const fs::path path = selected_entry();
+            if(!path.empty()) {
+                deleter.remove(path);
+            }
+
             return true;
         }
 
         if (event == Event::Delete) {
-            // Always reopen on cancel, whatever was selected last time
-            confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
-            show_confirm_modal = true;
+            delete_path = selected_entry();
+
+            if(!delete_path.empty()) {
+                // Always reopen on cancel, whatever was selected last time
+                confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
+                show_confirm_modal = true;
+            }
+
             return true;
         }
 
@@ -303,7 +350,8 @@ int main(int argc, char* argv[]) {
             {
                 std::lock_guard<std::mutex> lock(data->menu_mutex);
 
-                if(fs::equivalent(*data->path, default_path)) {
+                std::error_code ec; // The current folder may not exist anymore
+                if(fs::equivalent(*data->path, default_path, ec)) {
                     return true;
                 }
 
@@ -328,7 +376,7 @@ int main(int argc, char* argv[]) {
     });
 
     auto menu_container = Container::Vertical({menu_component});
-    std::thread menu_thread(BonsaiMenu::worker, &screen, data, &scanner, default_path);
+    std::thread menu_thread(BonsaiMenu::worker, &screen, data, &selected, &scanner, default_path);
 
 
     /* Init pie:
@@ -336,12 +384,12 @@ int main(int argc, char* argv[]) {
     */
     data->pie_entries = std::make_shared<std::vector<AppData::BonsaiPieEntry>>();
 
-    auto pie_component = BonsaiPie::pie(data, &scanner, default_path);
+    auto pie_component = BonsaiPie::pie(data, &scanner, &deleter, default_path);
     std::thread pie_thread(BonsaiPie::worker, &screen, data, &scanner, default_path);
 
     // Both views of the chart use the data of the pie worker, only the selected one is rendered
     bool show_treemap = false;
-    auto treemap_component = BonsaiTreemap::treemap(data, &scanner);
+    auto treemap_component = BonsaiTreemap::treemap(data, &scanner, &deleter);
 
     auto chart_component = Renderer([&] {
         return show_treemap ? treemap_component->Render() : pie_component->Render();
@@ -440,6 +488,11 @@ int main(int argc, char* argv[]) {
 
     // Stop app
     config_watcher.stop();
+    ui_closed = true;
+    if(deleter.isRunning()) {
+        std::cout << "Finishing the deletion, press Ctrl+C to stop it..." << std::endl;
+    }
+
     scanner.stop();
     AppData::stop(data);
 
@@ -449,6 +502,7 @@ int main(int argc, char* argv[]) {
     scanner_thread.join();
     menu_thread.join();
     pie_thread.join();
+    deleter.finish();
 
     // Save sizes for the next run, unless the old config is still there: it could have disabled this
     if(config.UPDATE_SIZES_ON_CLOSE && !Config::needsConversion()) {

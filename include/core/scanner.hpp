@@ -17,6 +17,8 @@ Explanation:
 
 #include <atomic>
 #include <filesystem>
+#include <functional>
+#include <string>
 
 namespace fs = std::filesystem;
 
@@ -53,7 +55,12 @@ public:
     ScannerSnapshotResult snapshot();
     void loadSnapshot();
 
-    ScannerRemoveResult remove(const fs::path& path);
+    /* remove(path, on_progress)
+    - Deletes a file or a folder. Sizes are updated after each deleted file, and on_progress is called.
+    - Stops at the first error: the sizes are then the ones of what is left.
+    - Can take a long time, and must only be called by one thread at a time.
+    */
+    ScannerRemoveResult remove(const fs::path& path, const std::function<void()>& on_progress);
 
     uint64_t get(const fs::path& path);
     uint64_t getSnapped(const fs::path& path);

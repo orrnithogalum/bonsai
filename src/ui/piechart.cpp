@@ -169,6 +169,9 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
 
     int passes = 0;
 
+    // True when the entries have to be listed again, even if the selection changed at the same time
+    bool path_changed = true;
+
     while (true) {
 
         fs::path current_path = "";
@@ -177,8 +180,14 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
         std::string selected_path;
 
         {
-            std::lock_guard<std::mutex> lock(data->menu_mutex);
+            // Reset the wake up condition before reading the selection, to never miss a change
+            std::lock_guard<std::mutex> lock(data->cv_mutex);
             sel_changed = data->pie_sel_changed;
+            data->pie_sel_changed = false;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(data->menu_mutex);
             current_path = *data->path;
 
             /* The selection is matched by path, not by index:
@@ -189,11 +198,6 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             */
             if (*data->selected >= 0 && *data->selected < (int)data->menu_entries->size()) {
                 selected_path = (*data->menu_entries)[*data->selected].path;
-            }
-
-            // Don't forget to reset wake up condition
-            if(data->pie_sel_changed) {
-                data->pie_sel_changed = false;
             }
         }
 
@@ -211,7 +215,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
           (arrow key then enter, handled in the same frame), sel_changed is set although the path changed.
           The pie then showed the entries of the previous directory until the next key press
         */
-        if(!sel_changed || entries_from_scan || current_path != entries_path){
+        if(!sel_changed || path_changed || entries_from_scan || current_path != entries_path){
             entries_from_scan = scan_running;
             entries_path = current_path;
             entries.clear();
@@ -439,7 +443,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
 
 
         {
-            std::unique_lock<std::mutex> lock(data->pie_mutex);
+            std::unique_lock<std::mutex> lock(data->cv_mutex);
 
             data->cv.wait(lock, [&] {
                 return data->pie_path_changed || data->pie_sel_changed || data->stop;
@@ -448,15 +452,15 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             if (data->stop)
                 break;
 
-            if (data->pie_path_changed)
-                data->pie_path_changed = false;
+            path_changed = data->pie_path_changed;
+            data->pie_path_changed = false;
         }
     }
 }
 
-Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path) {
-    return Renderer([data, scanner] {
-        return canvas([data, scanner](Canvas& c) {
+Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const Deleter* deleter, const fs::path& default_path) {
+    return Renderer([data, scanner, deleter] {
+        return canvas([data, scanner, deleter](Canvas& c) {
             int w = c.width();
             int h = c.height();
 
@@ -511,8 +515,10 @@ Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* sca
             // For some reason -4 centers text better
             c.DrawText((w / 2 - label.size() / 2) - 4, h / 2, label);
 
-            // Scanner status
-            if(scanner->isRunning()) {
+            // Scanner & deletion status
+            if(deleter->isRunning()) {
+                c.DrawText(w  - 21, 0, "Deleting...", [](Cell& c) { c.foreground_color = Color::White; });
+            } else if(scanner->isRunning()) {
                 c.DrawText(w  - 21, 0, "Scanning...", [](Cell& c) { c.foreground_color = Color::White; });
             }
 

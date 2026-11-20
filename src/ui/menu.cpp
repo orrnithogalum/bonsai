@@ -261,12 +261,18 @@ std::string growthText(const AppData::BonsaiMenuEntry& item) {
 
 }
 
-void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const fs::path& default_path) {
+void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, Scanner* scanner, const fs::path& default_path) {
+    // True once the entries were listed with their final sizes
+    bool scan_listed = false;
+
     // While scanning, the same path is listed again and again: only count the contents of its directories once
     std::unordered_map<std::string, std::string> contents;
     fs::path contents_path;
 
     while (true) {
+        // Read before any size: if the scan is done at this point, every size read below is final
+        const bool scan_running = scanner->isRunning();
+
         std::vector<AppData::BonsaiMenuEntry> new_entries;
         std::vector<std::string> new_labels;
 
@@ -282,7 +288,8 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         }
 
         // Always allow going back until default_path is reached
-        if (!fs::equivalent(current_path, default_path)) {
+        std::error_code path_ec; // The current folder may not exist anymore
+        if (!fs::equivalent(current_path, default_path, path_ec)) {
             new_labels.push_back("..");
             new_entries.push_back(AppData::BonsaiMenuEntry{0, 0, "..", "", true});
         }
@@ -391,19 +398,39 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             new_widths[column] = std::max(new_widths[column], string_width(back.cells[column]));
         }
 
-        {
-            // Update the menu data
+        /* Update the menu data:
+        - Done on the UI thread, as it's the one that uses the selection
+        - Entries move when their size changes: the selection follows its entry, else another one would be selected
+        - Not during the scan, where the selection stays on the largest entries as they are found
+        */
+        screen->Post(Closure([data, selected, follow = scan_listed, entries = std::move(new_entries), labels = std::move(new_labels), new_widths]() mutable {
             std::lock_guard<std::mutex> lock(data->menu_mutex);
-            data->menu_entries->swap(new_entries);
-            data->menu_labels->swap(new_labels);
+
+            std::string selected_path;
+            if (follow && *selected >= 0 && *selected < (int)data->menu_entries->size()) {
+                selected_path = (*data->menu_entries)[*selected].path;
+            }
+
+            data->menu_entries->swap(entries);
+            data->menu_labels->swap(labels);
             data->menu_widths = new_widths;
-        }
+
+            for (size_t i = 0; !selected_path.empty() && i < data->menu_entries->size(); i++) {
+                if ((*data->menu_entries)[i].path == selected_path) {
+                    *selected = static_cast<int>(i);
+                    *data->selected = *selected;
+                    break;
+                }
+            }
+        }));
+
+        scan_listed = !scan_running;
 
         // Update render and sleep if scan is finished or new path
         screen->PostEvent(Event::Custom);
 
         // Sleep until woken up or keep going until scanner has completed
-        if(scanner->isRunning()) {
+        if(scan_running) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             continue;
         }

@@ -236,9 +236,9 @@ bool BonsaiTreemap::drawEntries(Canvas& c, const std::vector<AppData::BonsaiPieE
     return drawn;
 }
 
-Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner) {
-    return Renderer([data, scanner] {
-        return canvas([data, scanner](Canvas& c) {
+Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scanner* scanner, const Deleter* deleter) {
+    return Renderer([data, scanner, deleter] {
+        return canvas([data, scanner, deleter](Canvas& c) {
             std::vector<AppData::BonsaiPieEntry> entries;
             fs::path current_path;
 
@@ -259,8 +259,10 @@ Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scan
 
             c.DrawText(cells.x * 2, std::max(0, cells.y - 2) * 4, FormatUtils::toReadable(scanner->get(current_path), " "));
 
-            // Scanner status
-            if (scanner->isRunning()) {
+            // Scanner & deletion status
+            if (deleter->isRunning()) {
+                c.DrawText(c.width() - 21, 0, "Deleting...", [](Cell& cell) { cell.foreground_color = Color::White; });
+            } else if (scanner->isRunning()) {
                 c.DrawText(c.width() - 21, 0, "Scanning...", [](Cell& cell) { cell.foreground_color = Color::White; });
             }
         }) | flex;
