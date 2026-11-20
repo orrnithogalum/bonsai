@@ -64,6 +64,7 @@ bonsai --version   # print the version
 - `Y / N` → if prompted to confirm something: confirm / cancel
 - `SUPPR` → delete the selected file / folder. If you quit before the end, bonsai finishes the deletion before closing
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
+- `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 
@@ -78,7 +79,7 @@ bonsai --version   # print the version
 
 The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai never modifies it: the last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
 
-Changes are applied as soon as the file is saved, except `app.scanner_threads` that needs a restart. If the new config is invalid, bonsai shows why and keeps using the previous one.
+Changes are applied as soon as the file is saved, except `app.scanner_threads` that is used from the next scan. If the new config is invalid, bonsai shows why and keeps using the previous one.
 
 If you used a version with a `bonsai.conf` file, bonsai asks to convert it on the first launch:
 - `confirm` → your settings are converted to `bonsai.toml`, and the old file is renamed to `bonsai.conf.old`

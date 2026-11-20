@@ -518,7 +518,7 @@ Component BonsaiPie::pie(std::shared_ptr<AppData::BonsaiData> data, Scanner* sca
             // Scanner & deletion status
             if(deleter->isRunning()) {
                 c.DrawText(w  - 21, 0, "Deleting...", [](Cell& c) { c.foreground_color = Color::White; });
-            } else if(scanner->isRunning()) {
+            } else if(scanner->isRunning() || scanner->isRefreshing()) {
                 c.DrawText(w  - 21, 0, "Scanning...", [](Cell& c) { c.foreground_color = Color::White; });
             }
 

@@ -262,7 +262,7 @@ Component BonsaiTreemap::treemap(std::shared_ptr<AppData::BonsaiData> data, Scan
             // Scanner & deletion status
             if (deleter->isRunning()) {
                 c.DrawText(c.width() - 21, 0, "Deleting...", [](Cell& cell) { cell.foreground_color = Color::White; });
-            } else if (scanner->isRunning()) {
+            } else if (scanner->isRunning() || scanner->isRefreshing()) {
                 c.DrawText(c.width() - 21, 0, "Scanning...", [](Cell& cell) { cell.foreground_color = Color::White; });
             }
         }) | flex;

@@ -122,6 +122,40 @@ int main(int argc, char* argv[]) {
         data->cv.notify_all();
     };
 
+    // Show the new sizes, after they changed on another thread
+    auto update_views = [data, &screen, &default_path] {
+        // The current folder may have been deleted: go up to the first one that still exists
+        screen.Post(Closure([data, &default_path] {
+            std::lock_guard<std::mutex> lock(data->menu_mutex);
+            std::error_code ec;
+            fs::path path = *data->path;
+
+            while(path != default_path && path.has_relative_path() && !fs::exists(path, ec)) {
+                path = path.parent_path();
+            }
+
+            if(path == *data->path) {
+                return;
+            }
+
+            *data->path = path.string();
+
+            std::lock_guard<std::mutex> cv_lock(data->cv_mutex);
+            data->menu_path_changed = true;
+            data->pie_path_changed = true;
+            data->cv.notify_all();
+        }));
+
+        {
+            // Wake up both pie and menu on change
+            std::lock_guard<std::mutex> lock(data->cv_mutex);
+            data->menu_path_changed = true;
+            data->pie_path_changed = true;
+        }
+
+        data->cv.notify_all();
+    };
+
     /* Deletion:
     - Runs on its own thread, the explorer and the pie chart are updated while it's in progress
     - Anything that isn't a wake up is posted to the UI thread
@@ -129,38 +163,7 @@ int main(int argc, char* argv[]) {
     std::atomic<bool> ui_closed{false};
 
     Deleter deleter(scanner,
-        [data, &screen, &default_path] {
-            // The current folder may have been deleted: go up to the first one that still exists
-            screen.Post(Closure([data, &default_path] {
-                std::lock_guard<std::mutex> lock(data->menu_mutex);
-                std::error_code ec;
-                fs::path path = *data->path;
-
-                while(path != default_path && path.has_relative_path() && !fs::exists(path, ec)) {
-                    path = path.parent_path();
-                }
-
-                if(path == *data->path) {
-                    return;
-                }
-
-                *data->path = path.string();
-
-                std::lock_guard<std::mutex> cv_lock(data->cv_mutex);
-                data->menu_path_changed = true;
-                data->pie_path_changed = true;
-                data->cv.notify_all();
-            }));
-
-            {
-                // Wake up both pie and menu on change
-                std::lock_guard<std::mutex> lock(data->cv_mutex);
-                data->menu_path_changed = true;
-                data->pie_path_changed = true;
-            }
-
-            data->cv.notify_all();
-        },
+        update_views,
         [&](std::string reason) {
             if(ui_closed) {
                 std::cerr << "Error: " << reason << std::endl;
@@ -441,6 +444,20 @@ int main(int argc, char* argv[]) {
             }
 
             data->cv.notify_all();
+            return true;
+        }
+
+        // Scan again from the starting folder, unless a scan is already running
+        if((event == Event::Character('r') || event == Event::Character('R')) && !modal_open) {
+            if(scanner.startRefresh()) {
+                // The previous scan is over
+                scanner_thread.join();
+                scanner_thread = std::thread([&scanner, update_views] {
+                    scanner.refresh();
+                    update_views();
+                });
+            }
+
             return true;
         }
 

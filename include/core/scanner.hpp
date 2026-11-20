@@ -9,6 +9,7 @@ Explanation:
     - scan() to start scanning the root path.
     - get(path) to retrieve the total size of a directory (thread-safe).
     - snapshot() to save the sizes to the cache, once the scan has completed.
+    - startRefresh() and refresh() to scan again.
 */
 
 #pragma once
@@ -18,6 +19,8 @@ Explanation:
 #include <atomic>
 #include <filesystem>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <string>
 
 namespace fs = std::filesystem;
@@ -46,11 +49,20 @@ public:
         double percent_change; // (new-old)/old * 100, 0 if old==0 and new==0
     };
 
-    Scanner(const fs::path& _path, const fs::path& _db_path) : path(_path), db_path(_db_path), tree(_path.string()) {};
+    Scanner(const fs::path& _path, const fs::path& _db_path) : path(_path), db_path(_db_path), tree(std::make_shared<DirTree>(_path.string())) {};
 
     void scan();
     void stop();
     bool isRunning();
+
+    /* Refresh:
+    - Scans again from the start, in a new tree that replaces the current one at the end: until then, sizes stay the same.
+    - startRefresh() returns false if there is already a scan or a refresh. Else, refresh() has to be called, from any thread.
+    - Waits for the current deletion, and deletions wait for it: both change the sizes.
+    */
+    bool startRefresh();
+    void refresh();
+    bool isRefreshing();
 
     ScannerSnapshotResult snapshot();
     void loadSnapshot();
@@ -69,10 +81,23 @@ private:
     fs::path path;
     fs::path db_path;
 
-    DirTree tree;
+    // Can be replaced at any time by a refresh: only use it through currentTree(), and keep the result while using it
+    std::shared_ptr<DirTree> tree;
+    std::shared_ptr<DirTree> currentTree() const;
+
+    void loadSnapshot(DirTree& into);
+
+    // Held by a refresh or a deletion
+    std::mutex work_mutex;
+
+    // Held while using the saved sizes
+    std::mutex snapshot_mutex;
 
     // Cleared when the scan has completed, or to make it stop early
     std::atomic<bool> running{true};
+
+    // Same for a refresh
+    std::atomic<bool> refreshing{false};
 
     // Set only when the whole tree was scanned, sizes are partial otherwise
     std::atomic<bool> completed{false};

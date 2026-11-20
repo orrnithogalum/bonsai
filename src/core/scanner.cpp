@@ -113,7 +113,16 @@ const std::string SNAPSHOT_HEADER = "# bonsai disk usage";
 
 }
 
+std::shared_ptr<DirTree> Scanner::currentTree() const {
+    return std::atomic_load(&this->tree);
+}
+
 void Scanner::loadSnapshot() {
+    std::lock_guard<std::mutex> lock(this->snapshot_mutex);
+    loadSnapshot(*currentTree());
+}
+
+void Scanner::loadSnapshot(DirTree& into) {
     std::ifstream in(this->db_path);
 
     auto config = Config::get();
@@ -134,9 +143,9 @@ void Scanner::loadSnapshot() {
             uint64_t size = std::stoull(sizeStr);
 
             // Directories that no longer exist are dropped
-            uint32_t id = tree.find(path);
+            uint32_t id = into.find(path);
             if (id != DirTree::NONE)
-                tree.node(id).snapped.store(size, std::memory_order_relaxed);
+                into.node(id).snapped.store(size, std::memory_order_relaxed);
         } catch (const std::exception&) {
             continue;
         }
@@ -154,6 +163,9 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
         return ScannerSnapshotResult{"Scanner hasn't completed yet.", true};
     }
 
+    std::lock_guard<std::mutex> lock(this->snapshot_mutex);
+    const auto tree = currentTree();
+
     std::error_code ec;
     if (this->db_path.has_parent_path()) {
         fs::create_directories(this->db_path.parent_path(), ec);
@@ -166,7 +178,7 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
 
     out << SNAPSHOT_HEADER << '\n';
 
-    tree.forEach([&out](const std::string& path, const DirTree::Node& dir) {
+    tree->forEach([&out](const std::string& path, const DirTree::Node& dir) {
         uint64_t size = dir.size.load(std::memory_order_relaxed);
 
         // An empty directory reads back as 0 anyway
@@ -181,7 +193,7 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
     }
 
     // The saved sizes are now the ones to compare to
-    tree.forEach([](const std::string&, DirTree::Node& dir) {
+    tree->forEach([](const std::string&, DirTree::Node& dir) {
         dir.snapped.store(dir.size.load(std::memory_order_relaxed), std::memory_order_relaxed);
     });
 
@@ -189,10 +201,11 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
 }
 
 uint64_t Scanner::get(const fs::path& path) {
-    uint32_t id = tree.find(path.native());
+    const auto tree = currentTree();
+    uint32_t id = tree->find(path.native());
 
     if (id != DirTree::NONE)
-        return tree.node(id).size.load(std::memory_order_relaxed);
+        return tree->node(id).size.load(std::memory_order_relaxed);
 
     return 0;
 }
@@ -201,10 +214,11 @@ uint64_t Scanner::getSnapped(const fs::path& path) {
     auto config = Config::get();
     if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) return 0;
 
-    uint32_t id = tree.find(path.native());
+    const auto tree = currentTree();
+    uint32_t id = tree->find(path.native());
 
     if (id != DirTree::NONE)
-        return tree.node(id).snapped.load(std::memory_order_relaxed);
+        return tree->node(id).snapped.load(std::memory_order_relaxed);
 
     return 0;
 }
@@ -214,20 +228,24 @@ Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path, const std::fu
         return ScannerRemoveResult{"Scanner hasn't completed yet.", true};
     }
 
+    // Not replaced as long as the mutex is held
+    std::lock_guard<std::mutex> lock(this->work_mutex);
+    const auto tree = currentTree();
+
     const fs::path parent = path.parent_path();
     const int parent_fd = open(parent.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (parent_fd < 0) {
         return ScannerRemoveResult{std::string(std::strerror(errno)) + ": " + parent.string(), true};
     }
 
-    const std::string error = Remover{tree, on_progress}.remove(parent_fd, path.filename().string(), path.native(), tree.find(parent.native()));
+    const std::string error = Remover{*tree, on_progress}.remove(parent_fd, path.filename().string(), path.native(), tree->find(parent.native()));
     close(parent_fd);
 
     return ScannerRemoveResult{error, !error.empty()};
 }
 
 void Scanner::scan() {
-    Walker walker(tree, running, std::max(0, Config::get().SCANNER_THREADS));
+    Walker walker(*currentTree(), running, std::max(0, Config::get().SCANNER_THREADS));
     walker.run();
 
     // Stopped before the end
@@ -238,8 +256,37 @@ void Scanner::scan() {
     this->running = false;
 }
 
+bool Scanner::startRefresh() {
+    bool expected = false;
+    return !this->running && this->refreshing.compare_exchange_strong(expected, true);
+}
+
+void Scanner::refresh() {
+    std::lock_guard<std::mutex> work_lock(this->work_mutex);
+
+    const auto next = std::make_shared<DirTree>(this->path.string());
+    Walker walker(*next, refreshing, std::max(0, Config::get().SCANNER_THREADS));
+    walker.run();
+
+    // Stopped before the end: the current sizes are still the ones of a complete scan
+    if (!this->refreshing) return;
+
+    {
+        std::lock_guard<std::mutex> lock(this->snapshot_mutex);
+        loadSnapshot(*next);
+        std::atomic_store(&this->tree, next);
+    }
+
+    this->refreshing = false;
+}
+
+bool Scanner::isRefreshing() {
+    return this->refreshing;
+}
+
 void Scanner::stop() {
     this->running = false;
+    this->refreshing = false;
 }
 
 bool Scanner::isRunning() {
