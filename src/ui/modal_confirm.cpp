@@ -11,8 +11,8 @@ Component BonsaiModalConfirm::confirm(const std::string& title, const std::strin
     component |= Renderer([title, subtitle](Element inner) {
         return vbox({
             text(""),
-            text(title) | center,
-            text(subtitle) | center,
+            text("  " + title + "  ") | center,
+            text("  " + subtitle + "  ") | center,
             text(""),
             inner | center,
             text(""),

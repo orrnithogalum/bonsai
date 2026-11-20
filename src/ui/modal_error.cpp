@@ -8,8 +8,8 @@ Component BonsaiModalError::error(const std::string& title, const std::string& s
     component |= Renderer([title, &subtitle](Element inner) {
         return vbox({
             text(""),
-            text(title) | center,
-            text(subtitle) | center | color(Color::IndianRed),
+            text("  " + title + "  ") | center,
+            text("  " + subtitle + "  ") | center | color(Color::IndianRed),
             text(""),
             inner | center,
             text(""),
