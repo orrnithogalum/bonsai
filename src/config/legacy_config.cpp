@@ -9,7 +9,7 @@
 
 namespace {
 
-enum class Type { INTEGER, POSITIVE, NUMBER, BOOLEAN, STRING, COLOR, COLORS };
+enum class Type { INTEGER, POSITIVE, NUMBER, BOOLEAN, STRING, COLOR, COLORS, COLOR_STOPS };
 
 struct LegacyField {
     const char* old_key;
@@ -31,6 +31,16 @@ constexpr LegacyField FIELDS[] = {
     {"SIDEBAR_BACK_ICON",                   "sidebar.icons",  "back",                           Type::STRING},
     {"SIDEBAR_SELECTED_SYMLINK_ICON",       "sidebar.icons",  "selected_symlink",               Type::STRING},
     {"SIDEBAR_SYMLINK_ICON",                "sidebar.icons",  "symlink",                        Type::STRING},
+    {"SIDEBAR_SHOW_USAGE",                  "sidebar.columns", "usage",                         Type::BOOLEAN},
+    {"SIDEBAR_SHOW_NAME",                   "sidebar.columns", "name",                          Type::BOOLEAN},
+    {"SIDEBAR_SHOW_CHANGE",                 "sidebar.columns", "change",                        Type::BOOLEAN},
+    {"SIDEBAR_SHOW_SIZE",                   "sidebar.columns", "size",                          Type::BOOLEAN},
+    {"SIDEBAR_SHOW_ITEMS",                  "sidebar.columns", "items",                         Type::BOOLEAN},
+    {"SIDEBAR_SHOW_MODIFIED",               "sidebar.columns", "modified",                      Type::BOOLEAN},
+    {"SIDEBAR_GROWTH_ICON",                 "sidebar.icons",  "growth",                         Type::STRING},
+    {"SIDEBAR_SHRINK_ICON",                 "sidebar.icons",  "shrink",                         Type::STRING},
+    {"SIDEBAR_USAGE_COLORS",                "sidebar.colors", "usage",                          Type::COLOR_STOPS},
+    {"SIDEBAR_USAGE_GRADIENT",              "sidebar.colors", "usage_gradient",                 Type::BOOLEAN},
     {"SIDEBAR_GROWTH_COLOR",                "sidebar.colors", "growth",                         Type::COLOR},
     {"SIDEBAR_SHRINK_COLOR",                "sidebar.colors", "shrink",                         Type::COLOR},
     {"CHART_MAX_SIZE_THRESHOLD_PERCENTAGE", "chart",          "max_size_threshold_percentage",  Type::NUMBER},
@@ -106,6 +116,24 @@ std::string convert(const std::string& value, Type type) {
             }
             return result + "]";
         }
+
+        // [percentage: {R, G, B}, ...]
+        case Type::COLOR_STOPS: {
+            if (value.find('{') == std::string::npos) throw std::invalid_argument("color stops");
+
+            std::string result = "[\n";
+            size_t start = 0;
+            for (size_t at = value.find('{'); at != std::string::npos; at = value.find('{', at + 1)) {
+                start = value.find_first_not_of("[,} \t", start);
+
+                std::ostringstream percentage;
+                percentage << std::stod(value.substr(start, at - start));
+
+                result += "    { percentage = " + percentage.str() + ", color = " + convertColor(value.substr(at)) + " },\n";
+                start = value.find('}', at);
+            }
+            return result + "]";
+        }
     }
 
     throw std::invalid_argument("type");
@@ -122,7 +150,7 @@ void replaceValue(std::string& toml, const LegacyField& field, const std::string
     start += key.size();
 
     size_t end;
-    if (field.type == Type::COLORS) {
+    if (field.type == Type::COLORS || field.type == Type::COLOR_STOPS) {
         end = toml.find("\n]", start) + 2;
     } else {
         end = toml.find_first_of("#\n", start);
@@ -148,8 +176,8 @@ std::string LegacyConfig::toToml(const std::filesystem::path& path, std::string 
         for (const auto& field : FIELDS) {
             if (old_key != field.old_key) continue;
 
-            // The only value on multiple lines, without its comments
-            if (field.type == Type::COLORS) {
+            // Lists can be on multiple lines, without their comments
+            if (field.type == Type::COLORS || field.type == Type::COLOR_STOPS) {
                 value = value.substr(0, value.find('#'));
                 while (value.find(']') == std::string::npos && std::getline(in, line)) {
                     value += line.substr(0, line.find('#'));

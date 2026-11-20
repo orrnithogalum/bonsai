@@ -9,6 +9,15 @@ scanner_threads = 0                         # Threads used to scan the disk (0 =
 growth_threshold_percentage = 0.2           # Show size changes above this percentage
 width = 40                                  # Initial width, bonsai then remembers the last one used
 
+# Columns displayed in the explorer
+[sidebar.columns]
+usage = true                                # Share of the current folder
+name = true                                 # File / folder name
+change = true                               # Size change since the last saved sizes
+size = true                                 # Size
+items = true                                # Number of items in folders
+modified = true                             # Last modification date
+
 [sidebar.icons]
 selected_folder = ""
 selected_file = ""
@@ -17,11 +26,19 @@ file = ""
 back = ""
 selected_symlink = ""
 symlink = ""
+growth = ""
+shrink = ""
 
 # Colors are [R, G, B]
 [sidebar.colors]
 growth = [255, 175, 95]
 shrink = [95, 125, 255]
+usage_gradient = true                       # Blend the colors of the usage column (false = each color is used as is, until the next percentage)
+usage = [                                   # Colors of the usage column, from each percentage
+    { percentage = 0, color = [95, 215, 135] },
+    { percentage = 50, color = [255, 175, 95] },
+    { percentage = 100, color = [255, 95, 95] },
+]
 
 [chart]
 max_size_threshold_percentage = 2           # Minimum % usage shown in pie chart

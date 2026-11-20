@@ -21,6 +21,12 @@ namespace fs = std::filesystem;
 
 class Config {
 public:
+    // Color used from a given percentage
+    struct ColorStop {
+        double percentage;
+        std::array<int, 3> color;
+    };
+
     std::vector<std::array<int, 3>> CHART_COLORS;
 
     std::string SIDEBAR_SELECTED_FOLDER_ICON;
@@ -32,8 +38,14 @@ public:
     std::string SIDEBAR_SELECTED_SYMLINK_ICON = "";
     std::string SIDEBAR_SYMLINK_ICON = "";
 
+    std::string SIDEBAR_GROWTH_ICON = "";
+    std::string SIDEBAR_SHRINK_ICON = "";
+
     std::array<int, 3> SIDEBAR_GROWTH_COLOR = {255, 175, 95};
     std::array<int, 3> SIDEBAR_SHRINK_COLOR = {95, 125, 255};
+
+    // Always sorted by percentage
+    std::vector<ColorStop> SIDEBAR_USAGE_COLORS;
 
     int CHART_MAX_GENERATIONS = 4;
     int CHART_MIN_SLICES = 10;
@@ -46,6 +58,14 @@ public:
 
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
     bool UPDATE_SIZES_ON_CLOSE = true;
+
+    bool SIDEBAR_USAGE_GRADIENT = true;
+    bool SIDEBAR_SHOW_USAGE = true;
+    bool SIDEBAR_SHOW_NAME = true;
+    bool SIDEBAR_SHOW_CHANGE = true;
+    bool SIDEBAR_SHOW_SIZE = true;
+    bool SIDEBAR_SHOW_ITEMS = true;
+    bool SIDEBAR_SHOW_MODIFIED = true;
 
     /* Current config:
     - Loaded at first access, throws if the config file is invalid

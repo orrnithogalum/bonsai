@@ -283,7 +283,7 @@ int main(int argc, char* argv[]) {
     */
     MenuOption option;
 
-    auto menu_component = BonsaiMenu::menu(&screen, data, &selected, default_path, option);
+    auto menu_component = BonsaiMenu::menu(&screen, data, &selected, &config.SIDEBAR_WIDTH, default_path, option);
     menu_component = CatchEvent(menu_component, [data, &scanner, &default_path, &confirm_selected, &show_confirm_modal, delete_selected](Event event) {
         // Shift + delete, ftxui has no name for it
         if (event == Event::Special("\x1B[3;2~")) {
@@ -353,11 +353,9 @@ int main(int argc, char* argv[]) {
         return vbox({
             text(" "),
             text("Explorer") | center | bold,
-            separator(),
-            hbox({
-                menu_component->Render() | frame | flex,
-                text(" ")
-            })
+            text(" "),
+            text(" "),
+            menu_component->Render() | flex
         });
     });
 

@@ -4,7 +4,9 @@
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <fstream>
 #include <functional>
 #include <list>
@@ -110,6 +112,30 @@ const char* read(const toml::node& node, std::vector<std::array<int, 3>>& out) {
     return nullptr;
 }
 
+const char* read(const toml::node& node, std::vector<Config::ColorStop>& out) {
+    constexpr const char* expected = "a list of at least one { percentage = 0, color = [R, G, B] }";
+
+    const toml::array* values = node.as_array();
+    if (!values || values->empty()) return expected;
+
+    std::vector<Config::ColorStop> stops(values->size());
+    for (size_t i = 0; i < stops.size(); i++) {
+        const toml::table* stop = (*values)[i].as_table();
+        const toml::node* percentage = stop ? stop->get("percentage") : nullptr;
+        const toml::node* color = stop ? stop->get("color") : nullptr;
+
+        if (!percentage || read(*percentage, stops[i].percentage) || !std::isfinite(stops[i].percentage)) return expected;
+        if (!color || read(*color, stops[i].color)) return expected;
+    }
+
+    std::stable_sort(stops.begin(), stops.end(), [](const Config::ColorStop& a, const Config::ColorStop& b) {
+        return a.percentage < b.percentage;
+    });
+
+    out = std::move(stops);
+    return nullptr;
+}
+
 struct Field {
     const char* path;
     std::function<const char*(const toml::node&, Config&)> read;
@@ -131,6 +157,12 @@ const std::vector<Field>& fields() {
 
         field("sidebar.growth_threshold_percentage", &Config::SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE),
         field("sidebar.width",                       &Config::SIDEBAR_WIDTH),
+        field("sidebar.columns.usage",               &Config::SIDEBAR_SHOW_USAGE),
+        field("sidebar.columns.name",                &Config::SIDEBAR_SHOW_NAME),
+        field("sidebar.columns.change",              &Config::SIDEBAR_SHOW_CHANGE),
+        field("sidebar.columns.size",                &Config::SIDEBAR_SHOW_SIZE),
+        field("sidebar.columns.items",               &Config::SIDEBAR_SHOW_ITEMS),
+        field("sidebar.columns.modified",            &Config::SIDEBAR_SHOW_MODIFIED),
         field("sidebar.icons.selected_folder",       &Config::SIDEBAR_SELECTED_FOLDER_ICON),
         field("sidebar.icons.selected_file",         &Config::SIDEBAR_SELECTED_FILE_ICON),
         field("sidebar.icons.folder",                &Config::SIDEBAR_FOLDER_ICON),
@@ -138,8 +170,12 @@ const std::vector<Field>& fields() {
         field("sidebar.icons.back",                  &Config::SIDEBAR_BACK_ICON),
         field("sidebar.icons.selected_symlink",      &Config::SIDEBAR_SELECTED_SYMLINK_ICON),
         field("sidebar.icons.symlink",               &Config::SIDEBAR_SYMLINK_ICON),
+        field("sidebar.icons.growth",                &Config::SIDEBAR_GROWTH_ICON),
+        field("sidebar.icons.shrink",                &Config::SIDEBAR_SHRINK_ICON),
         field("sidebar.colors.growth",               &Config::SIDEBAR_GROWTH_COLOR),
         field("sidebar.colors.shrink",               &Config::SIDEBAR_SHRINK_COLOR),
+        field("sidebar.colors.usage",                &Config::SIDEBAR_USAGE_COLORS),
+        field("sidebar.colors.usage_gradient",       &Config::SIDEBAR_USAGE_GRADIENT),
 
         field("chart.max_size_threshold_percentage", &Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE),
         {"chart.max_generations", [](const toml::node& node, Config& config) {

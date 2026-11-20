@@ -86,6 +86,30 @@ If you used a version with a `bonsai.conf` file, bonsai asks to convert it on th
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `app.enable_folder_size_percentages` → show the size changes
 - `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
+- `sidebar.icons.growth` / `sidebar.icons.shrink` → icons shown next to the size changes
+
+The columns of the explorer can be hidden by setting them to `false` in `[sidebar.columns]`:
+- `usage` → share of the current folder
+- `name` → name
+- `change` → size changes
+- `size` → size
+- `items` → number of items in folders
+- `modified` → last modification date
+
+The colors of the usage column depend on the percentage:
+- `sidebar.colors.usage` → list of percentages and their color
+- `sidebar.colors.usage_gradient` → blend the colors. Set it to `false` to use each color as is, from its percentage to the next one
+
+For example, green under 25%, orange from 25% to 75%, and red above:
+```toml
+[sidebar.colors]
+usage_gradient = false
+usage = [
+    { percentage = 0, color = [95, 215, 135] },
+    { percentage = 25, color = [255, 175, 95] },
+    { percentage = 75, color = [255, 95, 95] },
+]
+```
 
 ## Installation
 ### Arch Linux (AUR)
