@@ -6,6 +6,7 @@
 #include "../include/core/app_data.hpp"
 #include "../include/core/scanner.hpp"
 #include "../include/ui/piechart.hpp"
+#include "../include/ui/treemap.hpp"
 #include "../include/ui/menu.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
@@ -338,6 +339,14 @@ int main(int argc, char* argv[]) {
     auto pie_component = BonsaiPie::pie(data, &scanner, default_path);
     std::thread pie_thread(BonsaiPie::worker, &screen, data, &scanner, default_path);
 
+    // Both views of the chart use the data of the pie worker, only the selected one is rendered
+    bool show_treemap = false;
+    auto treemap_component = BonsaiTreemap::treemap(data, &scanner);
+
+    auto chart_component = Renderer([&] {
+        return show_treemap ? treemap_component->Render() : pie_component->Render();
+    });
+
     auto left = Renderer(menu_container, [&] {
         std::lock_guard<std::mutex> lock_m(data->menu_mutex);
 
@@ -352,7 +361,7 @@ int main(int argc, char* argv[]) {
         });
     });
 
-    auto window = ResizableSplitLeft(left, pie_component, &config.SIDEBAR_WIDTH);
+    auto window = ResizableSplitLeft(left, chart_component, &config.SIDEBAR_WIDTH);
 
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
@@ -386,6 +395,12 @@ int main(int argc, char* argv[]) {
             }
 
             data->cv.notify_all();
+            return true;
+        }
+
+        // Switch between rings and treemap
+        if((event == Event::Character('t') || event == Event::Character('T')) && !modal_open) {
+            show_treemap = !show_treemap;
             return true;
         }
 

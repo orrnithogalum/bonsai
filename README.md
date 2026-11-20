@@ -15,6 +15,7 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
   - Multiple rings representing nested directories
   - Color-coded sections for files and folders
   - Labels for each item
+- Treemap view of the same data, as nested rectangles
 - Built using **CMake** and **FTXUI** for a modern TUI experience
 - Multi-threaded scan, with folder sizes kept in a tree for efficient lookups
 - Dynamic pie chart updates when navigating between folders in the sidebar  
@@ -62,6 +63,7 @@ bonsai --version   # print the version
 - `Y / N` → if prompted to confirm something: confirm / cancel
 - `SUPPR` → delete the selected file / folder
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
+- `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 
 ### Mouse Controls

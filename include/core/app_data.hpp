@@ -42,6 +42,10 @@ public:
         double offset_angle;
         double sweep;
         int depth;
+
+        std::uintmax_t size;
+        double share; // Part of the current directory's size, from 0 to 1
+        int parent;   // Index of the parent directory in the entries, -1 if there is none
     };
 
     /* BonsaiMenuData

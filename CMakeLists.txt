@@ -41,6 +41,7 @@ set(SRC
     src/ui/modal_error.cpp
     src/ui/modal_save.cpp
     src/ui/piechart.cpp
+    src/ui/treemap.cpp
 )
 
 # Embed default config, byte for byte
