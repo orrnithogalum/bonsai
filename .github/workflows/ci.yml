@@ -23,7 +23,6 @@ jobs:
 
     # Debian 12, not the runner's own Ubuntu 24.04, and not Ubuntu 22.04:
     #   glibc 2.36 - old enough for Debian 12+, Mint 22+, Ubuntu 24.04+, Arch
-    #   vim 9.0    - so xxd supports -n
     container:
       image: debian:12
 
@@ -45,7 +44,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl git \
-            build-essential cmake ninja-build ccache pkg-config xxd
+            build-essential cmake ninja-build ccache pkg-config
 
       - name: Checkout
         uses: actions/checkout@v7

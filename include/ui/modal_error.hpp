@@ -11,5 +11,6 @@ using namespace ftxui;
 
 class BonsaiModalError {
 public:
-    static Component error(const std::string& subtitle, std::function<void()> exit);
+    // `subtitle` is read on every render, so it must outlive the component
+    static Component error(const std::string& title, const std::string& subtitle, std::function<void()> exit);
 };

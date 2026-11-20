@@ -1,0 +1,315 @@
+#include "../../include/config/config.hpp"
+#include "../../include/config/legacy_config.hpp"
+
+#include <gen/defaults.hpp>
+#include <toml++/toml.hpp>
+
+#include <atomic>
+#include <fstream>
+#include <functional>
+#include <list>
+#include <mutex>
+#include <optional>
+#include <pwd.h>
+#include <stdexcept>
+#include <unistd.h>
+
+namespace {
+
+std::atomic<const Config*> current{nullptr};
+
+fs::path homePath() {
+    const auto* pw = getpwuid(getuid());
+    return pw && pw->pw_dir ? pw->pw_dir : "";
+}
+
+fs::path sidebarWidthPath() {
+    return homePath() / ".local/state/bonsai/sidebar_width";
+}
+
+std::string_view defaultConfig() {
+    return {reinterpret_cast<const char*>(bonsai_default), bonsai_default_len};
+}
+
+void writeConfigFile(const fs::path& path, std::string_view config) {
+    std::error_code ec;
+    fs::create_directories(path.parent_path(), ec);
+
+    std::ofstream out(path, std::ios::binary);
+    out << config;
+    out.close();
+
+    if (!out) {
+        // Never leave half of a config
+        fs::remove(path, ec);
+        throw std::runtime_error("Can't create " + path.string());
+    }
+}
+
+/* Read a value of the config file:
+- One overload per type of setting
+- They return what was expected if the value doesn't have the right type, nullptr if everything went well
+*/
+const char* read(const toml::node& node, int& out) {
+    const auto value = node.is_integer() ? node.value<int>() : std::nullopt;
+    if (!value) return "an integer";
+
+    out = *value;
+    return nullptr;
+}
+
+const char* read(const toml::node& node, double& out) {
+    const auto value = node.is_number() ? node.value<double>() : std::nullopt;
+    if (!value) return "a number";
+
+    out = *value;
+    return nullptr;
+}
+
+const char* read(const toml::node& node, bool& out) {
+    const auto value = node.value_exact<bool>();
+    if (!value) return "true or false";
+
+    out = *value;
+    return nullptr;
+}
+
+const char* read(const toml::node& node, std::string& out) {
+    const auto value = node.value_exact<std::string>();
+    if (!value) return "a string";
+
+    out = *value;
+    return nullptr;
+}
+
+const char* read(const toml::node& node, std::array<int, 3>& out) {
+    constexpr const char* expected = "a color: [R, G, B], from 0 to 255";
+
+    const toml::array* values = node.as_array();
+    if (!values || values->size() != out.size()) return expected;
+
+    for (size_t i = 0; i < out.size(); i++) {
+        if (read((*values)[i], out[i]) || out[i] < 0 || out[i] > 255) return expected;
+    }
+
+    return nullptr;
+}
+
+const char* read(const toml::node& node, std::vector<std::array<int, 3>>& out) {
+    constexpr const char* expected = "a list of at least one color: [[R, G, B], ...], from 0 to 255";
+
+    const toml::array* values = node.as_array();
+    if (!values || values->empty()) return expected;
+
+    std::vector<std::array<int, 3>> colors(values->size());
+    for (size_t i = 0; i < colors.size(); i++) {
+        if (read((*values)[i], colors[i])) return expected;
+    }
+
+    out = std::move(colors);
+    return nullptr;
+}
+
+struct Field {
+    const char* path;
+    std::function<const char*(const toml::node&, Config&)> read;
+};
+
+// The type of the setting is the one of the `member` it's read into
+template <typename T> Field field(const char* path, T Config::* member) {
+    return {path, [member](const toml::node& node, Config& config) {
+        return read(node, config.*member);
+    }};
+}
+
+// Every setting, to add a new one: add it here, in the Config class and in the default config
+const std::vector<Field>& fields() {
+    static const std::vector<Field> fields = {
+        field("app.enable_folder_size_percentages",  &Config::ENABLE_FOLDER_SIZE_PERCENTAGES),
+        field("app.update_sizes_on_close",           &Config::UPDATE_SIZES_ON_CLOSE),
+        field("app.scanner_threads",                 &Config::SCANNER_THREADS),
+
+        field("sidebar.growth_threshold_percentage", &Config::SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE),
+        field("sidebar.width",                       &Config::SIDEBAR_WIDTH),
+        field("sidebar.icons.selected_folder",       &Config::SIDEBAR_SELECTED_FOLDER_ICON),
+        field("sidebar.icons.selected_file",         &Config::SIDEBAR_SELECTED_FILE_ICON),
+        field("sidebar.icons.folder",                &Config::SIDEBAR_FOLDER_ICON),
+        field("sidebar.icons.file",                  &Config::SIDEBAR_FILE_ICON),
+        field("sidebar.icons.back",                  &Config::SIDEBAR_BACK_ICON),
+        field("sidebar.icons.selected_symlink",      &Config::SIDEBAR_SELECTED_SYMLINK_ICON),
+        field("sidebar.icons.symlink",               &Config::SIDEBAR_SYMLINK_ICON),
+        field("sidebar.colors.growth",               &Config::SIDEBAR_GROWTH_COLOR),
+        field("sidebar.colors.shrink",               &Config::SIDEBAR_SHRINK_COLOR),
+
+        field("chart.max_size_threshold_percentage", &Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE),
+        {"chart.max_generations", [](const toml::node& node, Config& config) {
+            const char* error = read(node, config.CHART_MAX_GENERATIONS);
+            return error || config.CHART_MAX_GENERATIONS < 1 ? "an integer above 0" : nullptr;
+        }},
+        field("chart.min_slices",                    &Config::CHART_MIN_SLICES),
+        field("chart.dim_factor",                    &Config::CHART_DIM_FACTOR),
+        field("chart.colors",                        &Config::CHART_COLORS),
+    };
+    return fields;
+}
+
+// Replace the settings of `config` with the ones that are in the file, the other ones are left as is
+void apply(const toml::table& file, const std::string& name, Config& config) {
+    for (const auto& field : fields()) {
+        const auto node = file.at_path(field.path);
+        if (!node) {
+            continue;
+        }
+
+        if (const char* expected = field.read(*node.node(), config)) {
+            throw std::runtime_error(name + ":" + std::to_string(node.node()->source().begin.line)
+                                     + ": " + field.path + " must be " + expected);
+        }
+    }
+}
+
+}
+
+const Config& Config::get() {
+    [[maybe_unused]] static const bool loaded = (set(load()), true);
+    return *current.load();
+}
+
+fs::path Config::path() {
+    return homePath() / ".config/bonsai/bonsai.toml";
+}
+
+fs::path Config::oldPath() {
+    return path().replace_extension(".conf");
+}
+
+bool Config::needsConversion() {
+    std::error_code ec;
+    return !fs::exists(path(), ec) && fs::exists(oldPath(), ec);
+}
+
+void Config::convertOld() {
+    if (!std::ifstream(oldPath())) {
+        throw std::runtime_error("Can't read " + oldPath().string());
+    }
+
+    const std::string converted = LegacyConfig::toToml(oldPath(), std::string(defaultConfig()));
+
+    // Check it before writing it: bonsai doesn't start with an invalid config
+    try {
+        Config config;
+        apply(toml::parse(converted), "converted config", config);
+    } catch (const toml::parse_error& error) {
+        throw std::runtime_error("Can't convert " + oldPath().string() + ": " + std::string(error.description()));
+    }
+
+    writeConfigFile(path(), converted);
+}
+
+void Config::createDefault() {
+    writeConfigFile(path(), defaultConfig());
+}
+
+void Config::archiveOld() {
+    const fs::path archive = oldPath().string() + ".old";
+    if (fs::exists(fs::symlink_status(archive))) {
+        throw std::runtime_error("Can't rename bonsai.conf: bonsai.conf.old already exists");
+    }
+
+    fs::rename(oldPath(), archive);
+}
+
+Config Config::read() {
+    const fs::path path = Config::path();
+    return parse(path, path.filename().string());
+}
+
+void Config::replace(Config next) {
+    next.configured_sidebar_width = next.SIDEBAR_WIDTH;
+    if (next.configured_sidebar_width == configured_sidebar_width) {
+        next.SIDEBAR_WIDTH = SIDEBAR_WIDTH;
+    }
+
+    *this = std::move(next);
+    set(*this);
+}
+
+void Config::set(Config config) {
+    // Previous configs are never freed: other threads could still be reading them, and they are tiny
+    static std::mutex mutex;
+    static std::list<Config> configs;
+
+    std::lock_guard<std::mutex> lock(mutex);
+    configs.push_back(std::move(config));
+    current.store(&configs.back());
+}
+
+Config Config::load() {
+    const fs::path path = Config::path();
+
+    Config config;
+    if (needsConversion()) {
+        apply(toml::parse(defaultConfig()), "default config", config);
+    } else {
+        if (!fs::exists(path)) createDefault();
+        config = parse(path, path.string());
+    }
+
+    config.loadSidebarWidth();
+    return config;
+}
+
+Config Config::parse(const fs::path& path, const std::string& name) {
+    Config config;
+
+    // Settings missing from the file of the user keep their default value
+    apply(toml::parse(defaultConfig()), "default config", config);
+
+    try {
+        apply(toml::parse_file(path.string()), name, config);
+    } catch (const toml::parse_error& error) {
+        throw std::runtime_error(name + ":" + std::to_string(error.source().begin.line)
+                                 + ": " + std::string(error.description()));
+    }
+
+    return config;
+}
+
+void Config::loadSidebarWidth() {
+    configured_sidebar_width = SIDEBAR_WIDTH;
+
+    std::ifstream in(sidebarWidthPath());
+    int configured, saved;
+    if (in >> configured >> saved && configured == configured_sidebar_width) {
+        SIDEBAR_WIDTH = saved;
+    }
+}
+
+bool Config::saveSidebarWidth() const {
+    const fs::path path = sidebarWidthPath();
+
+    std::error_code ec;
+    fs::create_directories(path.parent_path(), ec);
+
+    std::ofstream out(path, std::ios::trunc);
+    out << configured_sidebar_width << ' ' << SIDEBAR_WIDTH << '\n';
+    return out.good();
+}
+
+ftxui::Color Config::growthColor() {
+    const auto& config = Config::get();
+    return ftxui::Color::RGB(
+        config.SIDEBAR_GROWTH_COLOR[0],
+        config.SIDEBAR_GROWTH_COLOR[1],
+        config.SIDEBAR_GROWTH_COLOR[2]
+    );
+}
+
+ftxui::Color Config::shrinkColor() {
+    const auto& config = Config::get();
+    return ftxui::Color::RGB(
+        config.SIDEBAR_SHRINK_COLOR[0],
+        config.SIDEBAR_SHRINK_COLOR[1],
+        config.SIDEBAR_SHRINK_COLOR[2]
+    );
+}

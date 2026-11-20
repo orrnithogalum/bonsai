@@ -15,5 +15,5 @@ public:
     static constexpr int CANCEL_BUTTON = 1;
 
     // `selected` is the index of the focused button, so it must outlive the component
-    static Component confirm(std::function<void()> action, std::function<void()> exit, int* selected);
+    static Component confirm(const std::string& title, const std::string& subtitle, std::function<void()> action, std::function<void()> exit, int* selected);
 };

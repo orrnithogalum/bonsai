@@ -1,0 +1,42 @@
+# Bonsai Configuration File
+
+[app]
+enable_folder_size_percentages = true
+update_sizes_on_close = true                # Save sizes on close, the next run shows changes since then (false = keep the last saved sizes)
+scanner_threads = 0                         # Threads used to scan the disk (0 = automatic)
+
+[sidebar]
+growth_threshold_percentage = 0.2           # Show size changes above this percentage
+width = 40                                  # Initial width, bonsai then remembers the last one used
+
+[sidebar.icons]
+selected_folder = ""
+selected_file = ""
+folder = ""
+file = ""
+back = ""
+selected_symlink = ""
+symlink = ""
+
+# Colors are [R, G, B]
+[sidebar.colors]
+growth = [255, 175, 95]
+shrink = [95, 125, 255]
+
+[chart]
+max_size_threshold_percentage = 2           # Minimum % usage shown in pie chart
+max_generations = 4                         # Max rings in pie chart
+min_slices = 10                             # Slices still drawn when nothing reaches the threshold (0 = none)
+dim_factor = 0.15                           # Dimming factor for child slices
+colors = [
+    [255, 99, 71],                          # Tomato Red
+    [30, 144, 255],                         # Dodger Blue
+    [60, 179, 113],                         # Medium Sea Green
+    [255, 165, 0],                          # Orange
+    [186, 85, 211],                         # Medium Orchid
+    [255, 215, 0],                          # Gold
+    [70, 130, 180],                         # Steel Blue
+    [255, 105, 180],                        # Hot Pink
+    [154, 205, 50],                         # Yellow Green
+    [255, 140, 0],                          # Dark Orange
+]

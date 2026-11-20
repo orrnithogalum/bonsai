@@ -40,7 +40,6 @@ Before compiling, make sure you have:
 
 - rgb compliant terminal
 - cmake and a c compiler
-- xxd (usually installed if you have vim)
 
 ## Usage
 
@@ -60,7 +59,7 @@ bonsai --version   # print the version
 - `ESCAPE` → if prompted: exit a modal
 - `RETURN` → if prompted: select button in a modal
 - `RIGHT / LEFT` arrows → if prompted: navigate modal buttons
-- `Y / N` → if prompted to delete: confirm / cancel
+- `Y / N` → if prompted to confirm something: confirm / cancel
 - `SUPPR` → delete the selected file / folder
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
@@ -74,11 +73,17 @@ bonsai --version   # print the version
 
 ## Configuration
 
-The configuration file is created on first launch at `~/.config/bonsai/bonsai.conf`.
+The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai never modifies it: the last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
+
+Changes are applied as soon as the file is saved, except `app.scanner_threads` that needs a restart. If the new config is invalid, bonsai shows why and keeps using the previous one.
+
+If you used a version with a `bonsai.conf` file, bonsai asks to convert it on the first launch:
+- `confirm` → your settings are converted to `bonsai.toml`, and the old file is renamed to `bonsai.conf.old`
+- `cancel` → the default config is used, and the old file is left as is. Delete `bonsai.toml` to be asked again
 
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
-- `ENABLE_FOLDER_SIZE_PERCENTAGES` → show the size changes
-- `UPDATE_SIZES_ON_CLOSE` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
+- `app.enable_folder_size_percentages` → show the size changes
+- `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
 
 ## Installation
 ### Arch Linux (AUR)
