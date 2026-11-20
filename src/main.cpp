@@ -2,7 +2,7 @@
 #include "../include/ui/modal_error.hpp"
 #include "../include/ui/modal_save.hpp"
 #include "../include/config/config.hpp"
-#include "../include/config/config_watcher.hpp"
+#include "../include/config/watcher.hpp"
 #include "../include/core/app_data.hpp"
 #include "../include/core/deleter.hpp"
 #include "../include/core/scanner.hpp"

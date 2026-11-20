@@ -1,4 +1,4 @@
-#include "../../include/config/legacy_config.hpp"
+#include "../../include/config/legacy.hpp"
 
 #include <array>
 #include <cstdio>

@@ -1,5 +1,5 @@
 #include "../../include/config/config.hpp"
-#include "../../include/config/legacy_config.hpp"
+#include "../../include/config/legacy.hpp"
 
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
