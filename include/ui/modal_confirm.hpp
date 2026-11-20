@@ -11,5 +11,9 @@ using namespace ftxui;
 
 class BonsaiModalConfirm {
 public:
-    static Component confirm(std::function<void()> action, std::function<void()> exit);
+    static constexpr int CONFIRM_BUTTON = 0;
+    static constexpr int CANCEL_BUTTON = 1;
+
+    // `selected` is the index of the focused button, so it must outlive the component
+    static Component confirm(std::function<void()> action, std::function<void()> exit, int* selected);
 };
