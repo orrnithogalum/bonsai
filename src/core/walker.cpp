@@ -1,5 +1,7 @@
 #include "../../include/core/walker.hpp"
 
+#include "../../include/utils/disk_usage.hpp"
+
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
@@ -178,7 +180,8 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
         return;
     }
 
-    uint64_t file_bytes = 0;
+    // A directory takes space too, for the list of its entries
+    uint64_t used_bytes = DiskUsage::of(st);
     uint32_t dir_count = 0;
     scratch.names.clear();
 
@@ -201,14 +204,14 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
 
             unsigned char type = entry->type;
 
-            // Only regular files need a stat (for their size)
+            // Only regular files need a stat (for their disk usage)
             if (type == TYPE_FILE || type == TYPE_UNKNOWN) {
                 struct stat file;
                 if (fstatat(fd, name, &file, AT_SYMLINK_NOFOLLOW) != 0)
                     continue;
 
                 if (S_ISREG(file.st_mode))
-                    file_bytes += static_cast<uint64_t>(file.st_size);
+                    used_bytes += DiskUsage::of(file);
 
                 if (!S_ISDIR(file.st_mode))
                     continue;
@@ -225,7 +228,7 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
 
     close(fd);
 
-    // Publish the sub-directories and queue them, then count this directory's own files
+    // Publish the sub-directories and queue them, then count this directory and its own files
     if (const DirTree::Block* block = tree.attach(task.dir, scratch.names, dir_count)) {
         pending.fetch_add(dir_count);
 
@@ -234,5 +237,5 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
             queues[self].tasks.push_back(Task{block->first + i, st.st_dev});
     }
 
-    tree.add(task.dir, file_bytes);
+    tree.add(task.dir, used_bytes);
 }

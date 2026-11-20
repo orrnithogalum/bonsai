@@ -1,6 +1,7 @@
 #include "../../include/ui/menu.hpp"
 
 #include "../../include/config/config.hpp"
+#include "../../include/utils/disk_usage.hpp"
 #include "../../include/utils/format.hpp"
 
 #include <ftxui/dom/elements.hpp>
@@ -302,12 +303,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 item.is_symlink = entry.is_symlink(link_ec);
 
                 if (!item.is_dir) {
-                    std::error_code ec;
-                    item.size = entry.file_size(ec);
-
-                    if (ec) {
-                        item.size = 0;
-                    }
+                    item.size = DiskUsage::ofFile(entry.path()).value_or(0);
                 } else {
                     item.size = scanner->get(entry.path());
                     item.snapped_size = scanner->getSnapped(entry.path());

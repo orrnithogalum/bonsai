@@ -2,10 +2,22 @@
 
 #include "../../include/config/config.hpp"
 #include "../../include/core/walker.hpp"
+#include "../../include/utils/disk_usage.hpp"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+
+namespace {
+
+/* First line of the saved sizes
+- Older versions saved file lengths, without this line. Comparing them to disk usage would show
+  changes that never happened, so these files are ignored until new sizes are saved.
+- Can't be mistaken for a directory: their paths are absolute.
+*/
+const std::string SNAPSHOT_HEADER = "# bonsai disk usage";
+
+}
 
 void Scanner::loadSnapshot() {
     std::ifstream in(this->db_path);
@@ -14,6 +26,8 @@ void Scanner::loadSnapshot() {
     if (!in.is_open() || !config.ENABLE_FOLDER_SIZE_PERCENTAGES) return;
 
     std::string line;
+    if (!std::getline(in, line) || line != SNAPSHOT_HEADER) return;
+
     while (std::getline(in, line)) {
         if (line.empty()) continue;
 
@@ -38,7 +52,7 @@ void Scanner::loadSnapshot() {
 Scanner::ScannerSnapshotResult Scanner::snapshot() {
     auto config = Config::get();
     if(!config.ENABLE_FOLDER_SIZE_PERCENTAGES) {
-        return ScannerSnapshotResult{"app.enable_folder_size_percentages is disabled in the config.", true};
+        return ScannerSnapshotResult{"ENABLE_FOLDER_SIZE_PERCENTAGES is disabled in the config.", true};
     }
 
     // Never replace the saved sizes with the ones of an interrupted scan
@@ -55,6 +69,8 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
     if (!out.is_open()) {
         return ScannerSnapshotResult{"Can't open " + this->db_path.string(), true};
     }
+
+    out << SNAPSHOT_HEADER << '\n';
 
     tree.forEach([&out](const std::string& path, const DirTree::Node& dir) {
         uint64_t size = dir.size.load(std::memory_order_relaxed);
@@ -114,9 +130,7 @@ Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
             removed_size = tree.node(removed_dir).size.load();
         }
     } else {
-        std::error_code ec;
-        removed_size = fs::file_size(path, ec);
-        if (ec) removed_size = 0;
+        removed_size = DiskUsage::ofFile(path).value_or(0);
     }
 
     std::error_code ec;
