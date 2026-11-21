@@ -79,23 +79,34 @@ Color usageColor(double usage) {
     return Color::Interpolate((percentage - current->percentage) / (next->percentage - current->percentage), rgb(*current), rgb(*next));
 }
 
-// Number of items directly inside a directory, empty if it can't be read
-std::string contentsText(const fs::path& path) {
+// Number of items directly inside a directory, -1 if it can't be read
+std::int64_t countItems(const fs::path& path) {
     std::error_code ec;
-    std::uintmax_t count = 0;
+    std::int64_t count = 0;
 
     for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec)) {
         count++;
     }
 
-    return ec ? "" : std::to_string(count);
+    return ec ? -1 : count;
 }
 
-// Day of the last modification, empty if it can't be read
-std::string modifiedText(const std::string& path) {
+// Last modification in nanoseconds, INT64_MIN if it can't be read
+std::int64_t modifiedTime(const std::string& path) {
     struct stat st;
+    if (stat(path.c_str(), &st) != 0) {
+        return INT64_MIN;
+    }
+
+    return static_cast<std::int64_t>(st.st_mtim.tv_sec) * 1'000'000'000 + st.st_mtim.tv_nsec;
+}
+
+// Day of the last modification, empty if it's unknown
+std::string modifiedText(std::int64_t modified) {
+    // Rounded down, also before 1970
+    const std::time_t seconds = modified / 1'000'000'000 - (modified % 1'000'000'000 < 0);
     struct tm time;
-    if (stat(path.c_str(), &st) != 0 || localtime_r(&st.st_mtime, &time) == nullptr) {
+    if (modified == INT64_MIN || localtime_r(&seconds, &time) == nullptr) {
         return "";
     }
 
@@ -212,19 +223,21 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
     return hbox(std::move(labels)) | bold;
 }
 
-// How much a directory grew or shrank since the last saved sizes, empty if it's below the threshold
-std::string growthText(const AppData::BonsaiMenuEntry& item) {
+// How much a directory grew or shrank since the last saved sizes, in percent
+double growthPercentage(const AppData::BonsaiMenuEntry& item) {
     if (!item.is_dir || item.snapped_size == 0) {
-        return "";
+        return 0.0;
     }
 
-    const double growth =
-        (static_cast<double>(item.size) - static_cast<double>(item.snapped_size))
+    return (static_cast<double>(item.size) - static_cast<double>(item.snapped_size))
         / static_cast<double>(item.snapped_size)
         * 100.0;
+}
 
+// Text of a size change, empty if it's below the threshold
+std::string growthText(double growth) {
     const Config& config = Config::get();
-    if (std::abs(growth) <= config.SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
+    if (growth == 0.0 || std::abs(growth) <= config.SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE) {
         return "";
     }
 
@@ -266,7 +279,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
     bool scan_listed = false;
 
     // While scanning, the same path is listed again and again: only count the contents of its directories once
-    std::unordered_map<std::string, std::string> contents;
+    std::unordered_map<std::string, std::int64_t> contents;
     fs::path contents_path;
 
     while (true) {
@@ -303,7 +316,8 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 item.path = entry.path().string();
                 item.label = entry.path().filename().string();
                 item.cells[AppData::COLUMN_NAME] = item.label;
-                item.cells[AppData::COLUMN_MODIFIED] = modifiedText(item.path);
+                item.modified = modifiedTime(item.path);
+                item.cells[AppData::COLUMN_MODIFIED] = modifiedText(item.modified);
                 item.is_dir = entry.is_directory();
 
                 std::error_code link_ec;
@@ -314,13 +328,15 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                 } else {
                     item.size = scanner->get(entry.path());
                     item.snapped_size = scanner->getSnapped(entry.path());
+                    item.growth = growthPercentage(item);
 
                     if (isColumnEnabled(AppData::COLUMN_CONTENTS)) {
                         auto [it, is_new] = contents.try_emplace(item.path);
                         if (is_new) {
-                            it->second = contentsText(entry.path());
+                            it->second = countItems(entry.path());
                         }
-                        item.cells[AppData::COLUMN_CONTENTS] = it->second;
+                        item.items = it->second;
+                        item.cells[AppData::COLUMN_CONTENTS] = item.items < 0 ? "" : std::to_string(item.items);
                     }
                 }
 
@@ -351,7 +367,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             for (auto& item : unsorted_entries) {
                 item.usage = total_size == 0 ? 0.0 : static_cast<double>(item.size) / static_cast<double>(total_size);
                 item.cells[AppData::COLUMN_USAGE] = usageText(item.usage);
-                item.cells[AppData::COLUMN_GROWTH] = growthText(item);
+                item.cells[AppData::COLUMN_GROWTH] = growthText(item.growth);
                 item.cells[AppData::COLUMN_SIZE] = FormatUtils::toReadableShort(item.size);
 
                 for (int i = 0; i < AppData::COLUMN_COUNT; i++) {

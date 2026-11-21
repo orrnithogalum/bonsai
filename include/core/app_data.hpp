@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <vector>
 #include <array>
+#include <cstdint>
 #include <string>
 #include <mutex>
 
@@ -35,6 +36,9 @@ public:
       is_dir → whether entry is a directory (follows symlinks)
       is_symlink → whether entry itself is a symbolic link
       usage → share of the current directory's size, from 0 to 1
+      growth → size change in percent since the last saved sizes, 0 if there are none
+      items → number of items directly inside a directory, -1 for files or if it can't be read
+      modified → last modification in nanoseconds, INT64_MIN if it can't be read
       cells → text displayed in each column
     */
     struct BonsaiMenuEntry {
@@ -46,6 +50,9 @@ public:
         bool is_dir;
         bool is_symlink = false;
         double usage = 0.0;
+        double growth = 0.0;
+        std::int64_t items = -1;
+        std::int64_t modified = INT64_MIN;
 
         std::array<std::string, COLUMN_COUNT> cells;
     };
