@@ -26,7 +26,7 @@ Component BonsaiModalConfirm::confirm(const std::string& title, const std::strin
             return true;
         }
 
-        if(event == Event::Character('n') || event == Event::Character('N')) {
+        if(event == Event::Character('n') || event == Event::Character('N') || event == Event::Escape) {
             exit();
             return true;
         }

@@ -83,8 +83,7 @@ int main(int argc, char* argv[]) {
     data->selected = std::make_shared<int>(0);
 
     /* Init confirm, error, save, config error & config conversion modals
-    - Allow quitting modal with button
-    - Allow quitting modal with escape key
+    - They are closed by their buttons, or with the escape key
     */
     int confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
     bool show_confirm_modal = false;
@@ -205,29 +204,11 @@ int main(int argc, char* argv[]) {
         &confirm_selected
     );
 
-    confirm_modal = CatchEvent(confirm_modal, [&show_confirm_modal](Event event) {
-        if(event == Event::Escape) {
-            show_confirm_modal = false;
-            return true;
-        }
-
-        return false;
-    });
-
     auto error_modal = BonsaiModalError::error("Error during file / folder removal.", result.reason,
         [&show_error_modal](){
             show_error_modal = false;
         }
     );
-
-    error_modal = CatchEvent(error_modal, [&show_error_modal](Event event) {
-        if(event == Event::Escape) {
-            show_error_modal = false;
-            return true;
-        }
-
-        return false;
-    });
 
     // Save the current sizes, whatever app.update_sizes_on_close is
     auto save_sizes = [data, &scanner, &save_result, &show_save_error_modal] {
@@ -259,44 +240,17 @@ int main(int argc, char* argv[]) {
         &save_selected
     );
 
-    save_modal = CatchEvent(save_modal, [&show_save_modal](Event event) {
-        if(event == Event::Escape) {
-            show_save_modal = false;
-            return true;
-        }
-
-        return false;
-    });
-
     auto save_error_modal = BonsaiModalError::error("Error while saving file and folder sizes.", save_result.reason,
         [&show_save_error_modal] {
             show_save_error_modal = false;
         }
     );
 
-    save_error_modal = CatchEvent(save_error_modal, [&show_save_error_modal](Event event) {
-        if(event == Event::Escape) {
-            show_save_error_modal = false;
-            return true;
-        }
-
-        return false;
-    });
-
     auto config_modal = BonsaiModalError::error("The new config is invalid, the previous one is still used.", config_error,
         [&show_config_modal](){
             show_config_modal = false;
         }
     );
-
-    config_modal = CatchEvent(config_modal, [&show_config_modal](Event event) {
-        if(event == Event::Escape) {
-            show_config_modal = false;
-            return true;
-        }
-
-        return false;
-    });
 
     /* Config conversion:
     - Asked on the first launch after an update from a version that used bonsai.conf
@@ -333,29 +287,11 @@ int main(int argc, char* argv[]) {
         &convert_selected
     );
 
-    convert_modal = CatchEvent(convert_modal, [cancel_convert](Event event) {
-        if(event == Event::Escape) {
-            cancel_convert();
-            return true;
-        }
-
-        return false;
-    });
-
     auto convert_error_modal = BonsaiModalError::error("Error while updating the config.", convert_error,
         [&show_convert_error_modal](){
             show_convert_error_modal = false;
         }
     );
-
-    convert_error_modal = CatchEvent(convert_error_modal, [&show_convert_error_modal](Event event) {
-        if(event == Event::Escape) {
-            show_convert_error_modal = false;
-            return true;
-        }
-
-        return false;
-    });
 
     /* Init menu:
     - Use a container to keep focus through the entire render.

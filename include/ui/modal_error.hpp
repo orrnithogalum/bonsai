@@ -1,6 +1,6 @@
 /* MODAL ERROR
 - Simple modal component to display error information.
-- Contains one exit button to close the modal
+- Contains one exit button to close the modal, the escape key does the same
 */
 
 #pragma once

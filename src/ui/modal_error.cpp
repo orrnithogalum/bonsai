@@ -1,5 +1,7 @@
 #include "../../include/ui/modal_error.hpp"
 
+#include <ftxui/component/event.hpp>
+
 Component BonsaiModalError::error(const std::string& title, const std::string& subtitle, std::function<void ()> exit) {
     auto component = Container::Horizontal({
         Button("exit", exit, ButtonOption::Ascii()) | bgcolor(Color::Default),
@@ -16,5 +18,13 @@ Component BonsaiModalError::error(const std::string& title, const std::string& s
 
         }) | size(WIDTH, GREATER_THAN, 70) | border;
     });
-    return component;
+
+    return CatchEvent(component, [exit](Event event) {
+        if(event == Event::Escape) {
+            exit();
+            return true;
+        }
+
+        return false;
+    });
 }
