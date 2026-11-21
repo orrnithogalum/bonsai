@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <vector>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <string>
 #include <mutex>
@@ -25,6 +26,17 @@ public:
         COLUMN_CONTENTS,
         COLUMN_MODIFIED,
         COLUMN_COUNT
+    };
+
+    // Orders of the explorer, in the order they are switched
+    enum BonsaiMenuSort {
+        SORT_DEFAULT, // Folders first, then by size
+        SORT_SIZE,    // Also the order of the usage column
+        SORT_NAME,
+        SORT_GROWTH,
+        SORT_CONTENTS,
+        SORT_MODIFIED,
+        SORT_COUNT
     };
 
     /* BonsaiMenuEntry
@@ -85,6 +97,7 @@ public:
         std::shared_ptr<std::vector<BonsaiMenuEntry>> menu_entries;
         std::shared_ptr<std::vector<std::string>> menu_labels;
         std::array<int, COLUMN_COUNT> menu_widths{}; // Widest text of each column
+        std::atomic<BonsaiMenuSort> menu_sort{SORT_DEFAULT};
 
         std::mutex pie_mutex;
         std::shared_ptr<std::vector<BonsaiPieEntry>> pie_entries;

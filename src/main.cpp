@@ -443,7 +443,7 @@ int main(int argc, char* argv[]) {
 
         return vbox({
             text(" "),
-            text("Explorer") | center | bold,
+            text(BonsaiMenu::title(data->menu_sort)) | center | bold,
             text(" "),
             text(" "),
             menu_component->Render() | flex
@@ -497,6 +497,19 @@ int main(int argc, char* argv[]) {
                 });
             }
 
+            return true;
+        }
+
+        // Switch to the next order of the explorer
+        if((event == Event::Character('o') || event == Event::Character('O')) && !modal_open) {
+            data->menu_sort = static_cast<AppData::BonsaiMenuSort>((data->menu_sort + 1) % AppData::SORT_COUNT);
+
+            {
+                std::lock_guard<std::mutex> lock(data->cv_mutex);
+                data->menu_path_changed = true;
+            }
+
+            data->cv.notify_all();
             return true;
         }
 
