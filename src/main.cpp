@@ -474,9 +474,15 @@ int main(int argc, char* argv[]) {
         }
 
         // Ask to save sizes
-        if((event == Event::Character('s') || event == Event::Character('S')) && !modal_open) {
+        if(event == Event::Character('s') && !modal_open) {
             save_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
             show_save_modal = true;
+            return true;
+        }
+
+        // Shift + s, save sizes without asking
+        if(event == Event::Character('S') && !modal_open) {
+            save_sizes();
             return true;
         }
 
