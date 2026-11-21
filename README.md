@@ -67,6 +67,7 @@ bonsai --version   # print the version
 - `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
+- `SHIFT + S` → save the current sizes without confirmation
 
 ### Mouse Controls
 > [!WARNING]
