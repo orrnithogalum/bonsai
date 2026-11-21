@@ -1,6 +1,5 @@
 #include "../include/ui/modal_confirm.hpp"
 #include "../include/ui/modal_error.hpp"
-#include "../include/ui/modal_save.hpp"
 #include "../include/config/config.hpp"
 #include "../include/config/watcher.hpp"
 #include "../include/core/app_data.hpp"
@@ -90,7 +89,9 @@ int main(int argc, char* argv[]) {
     int confirm_selected = BonsaiModalConfirm::CANCEL_BUTTON;
     bool show_confirm_modal = false;
     bool show_error_modal = false;
+    int save_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
     bool show_save_modal = false;
+    bool show_save_error_modal = false;
     bool show_config_modal = false;
     int convert_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
     bool show_convert_modal = Config::needsConversion();
@@ -228,15 +229,54 @@ int main(int argc, char* argv[]) {
         return false;
     });
 
-    auto save_modal = BonsaiModalSave::save(save_result,
-        [&show_save_modal](){
-            show_save_modal = false;
+    // Save the current sizes, whatever app.update_sizes_on_close is
+    auto save_sizes = [data, &scanner, &save_result, &show_save_error_modal] {
+        save_result = scanner.snapshot();
+
+        if(save_result.failed) {
+            show_save_error_modal = true;
+            return;
         }
+
+        {
+            // Wake up menu to refresh the percentages
+            std::lock_guard<std::mutex> lock(data->cv_mutex);
+            data->menu_path_changed = true;
+        }
+
+        data->cv.notify_all();
+    };
+
+    auto save_modal = BonsaiModalConfirm::confirm(
+        "Save the current file and folder sizes?", "Size changes will then be compared to these sizes.",
+        [save_sizes, &show_save_modal] {
+            show_save_modal = false;
+            save_sizes();
+        },
+        [&show_save_modal] {
+            show_save_modal = false;
+        },
+        &save_selected
     );
 
     save_modal = CatchEvent(save_modal, [&show_save_modal](Event event) {
         if(event == Event::Escape) {
             show_save_modal = false;
+            return true;
+        }
+
+        return false;
+    });
+
+    auto save_error_modal = BonsaiModalError::error("Error while saving file and folder sizes.", save_result.reason,
+        [&show_save_error_modal] {
+            show_save_error_modal = false;
+        }
+    );
+
+    save_error_modal = CatchEvent(save_error_modal, [&show_save_error_modal](Event event) {
+        if(event == Event::Escape) {
+            show_save_error_modal = false;
             return true;
         }
 
@@ -415,6 +455,7 @@ int main(int argc, char* argv[]) {
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
     window |= Modal(save_modal, &show_save_modal);
+    window |= Modal(save_error_modal, &show_save_error_modal);
     window |= Modal(config_modal, &show_config_modal);
     window |= Modal(convert_modal, &show_convert_modal);
     window |= Modal(convert_error_modal, &show_convert_error_modal);
@@ -424,7 +465,7 @@ int main(int argc, char* argv[]) {
 
     // Quit with q, allow sidebar resize with arrow keys
     auto app = CatchEvent(window, [&](Event event) {
-        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_config_modal
+        const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_save_error_modal || show_config_modal
             || show_convert_modal || show_convert_error_modal;
 
         if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
@@ -432,18 +473,10 @@ int main(int argc, char* argv[]) {
             return true;
         }
 
-        // Save sizes right now, whatever app.update_sizes_on_close is
+        // Ask to save sizes
         if((event == Event::Character('s') || event == Event::Character('S')) && !modal_open) {
-            save_result = scanner.snapshot();
+            save_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
             show_save_modal = true;
-
-            {
-                // Wake up menu to refresh the percentages
-                std::lock_guard<std::mutex> lock(data->cv_mutex);
-                data->menu_path_changed = true;
-            }
-
-            data->cv.notify_all();
             return true;
         }
 
