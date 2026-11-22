@@ -96,6 +96,9 @@ public:
     // Become the `next` config and make it the current one. The sidebar isn't resized, unless its width was changed in the file
     void replace(Config next);
 
+    // Make the settings changed in this config the current ones, the config file stays the same
+    void publish() const;
+
     /* Save the width of the sidebar:
     - It has its own file, so that the config file of the user is never modified
     - The width set in the config is saved with it: if the user changes it, it's used again instead of the saved one

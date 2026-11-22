@@ -129,21 +129,24 @@ std::string truncate(const std::string& str, int width) {
 }
 
 const std::array<std::string, AppData::COLUMN_COUNT> COLUMN_LABELS = {
-    "Usage", "Name", "Change", "Size", "Items", "Modified"
+    "¹Usage", "²Name", "³Change", "⁴Size", "⁵Items", "⁶Modified"
 };
 
-bool isColumnEnabled(int column) {
-    const Config& config = Config::get();
-
+bool Config::* columnSetting(int column) {
     switch (column) {
-        case AppData::COLUMN_USAGE:    return config.SIDEBAR_SHOW_USAGE;
-        case AppData::COLUMN_NAME:     return config.SIDEBAR_SHOW_NAME;
-        case AppData::COLUMN_GROWTH:   return config.SIDEBAR_SHOW_CHANGE;
-        case AppData::COLUMN_SIZE:     return config.SIDEBAR_SHOW_SIZE;
-        case AppData::COLUMN_CONTENTS: return config.SIDEBAR_SHOW_ITEMS;
-        case AppData::COLUMN_MODIFIED: return config.SIDEBAR_SHOW_MODIFIED;
-        default:                       return false;
+        case AppData::COLUMN_USAGE:    return &Config::SIDEBAR_SHOW_USAGE;
+        case AppData::COLUMN_NAME:     return &Config::SIDEBAR_SHOW_NAME;
+        case AppData::COLUMN_GROWTH:   return &Config::SIDEBAR_SHOW_CHANGE;
+        case AppData::COLUMN_SIZE:     return &Config::SIDEBAR_SHOW_SIZE;
+        case AppData::COLUMN_CONTENTS: return &Config::SIDEBAR_SHOW_ITEMS;
+        case AppData::COLUMN_MODIFIED: return &Config::SIDEBAR_SHOW_MODIFIED;
+        default:                       return nullptr;
     }
+}
+
+bool isColumnEnabled(int column) {
+    const auto setting = columnSetting(column);
+    return setting && Config::get().*setting;
 }
 
 int firstColumn(const std::array<int, AppData::COLUMN_COUNT>& widths) {

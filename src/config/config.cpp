@@ -270,6 +270,10 @@ void Config::replace(Config next) {
     set(*this);
 }
 
+void Config::publish() const {
+    set(*this);
+}
+
 void Config::set(Config config) {
     // Previous configs are never freed: other threads could still be reading them, and they are tiny
     static std::mutex mutex;

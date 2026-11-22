@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "../../include/config/config.hpp"
 #include "../../include/core/app_data.hpp"
 
 #include <ftxui/dom/elements.hpp>
@@ -17,6 +18,7 @@
 namespace fs = std::filesystem;
 
 namespace BonsaiMenuColumns {
+    // They start with the key that shows or hides the column
     extern const std::array<std::string, AppData::COLUMN_COUNT> COLUMN_LABELS;
 
     std::string iconText(const AppData::BonsaiMenuEntry& item, bool is_selected);
@@ -41,6 +43,9 @@ namespace BonsaiMenuColumns {
 
     // Cut a text to a width in terminal cells, never in the middle of a character
     std::string truncate(const std::string& str, int width);
+
+    // Setting that shows or hides a column, nullptr if there is no such column
+    bool Config::* columnSetting(int column);
 
     // Whether the user wants to see a column
     bool isColumnEnabled(int column);

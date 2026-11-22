@@ -8,6 +8,7 @@
 #include "../include/ui/piechart.hpp"
 #include "../include/ui/treemap.hpp"
 #include "../include/ui/menu.hpp"
+#include "../include/ui/menu_columns.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
@@ -434,6 +435,22 @@ int main(int argc, char* argv[]) {
             }
 
             return true;
+        }
+
+        // Show or hide a column of the explorer, until the config is loaded again
+        if(event.is_character() && event.character().size() == 1 && !modal_open) {
+            if(const auto setting = BonsaiMenuColumns::columnSetting(event.character()[0] - '1')) {
+                config.*setting = !(config.*setting);
+                config.publish();
+
+                {
+                    std::lock_guard<std::mutex> lock(data->cv_mutex);
+                    data->menu_path_changed = true;
+                }
+
+                data->cv.notify_all();
+                return true;
+            }
         }
 
         // Switch to the next order of the explorer
