@@ -1,4 +1,5 @@
 #include "../../include/ui/menu.hpp"
+#include "../../include/ui/menu_sorting.hpp"
 
 #include "../../include/config/config.hpp"
 #include "../../include/utils/disk_usage.hpp"
@@ -13,7 +14,6 @@
 #include <ctime>
 #include <iomanip>
 #include <sstream>
-#include <strings.h>
 #include <sys/stat.h>
 #include <thread>
 #include <unordered_map>
@@ -235,48 +235,6 @@ double growthPercentage(const AppData::BonsaiMenuEntry& item) {
         * 100.0;
 }
 
-/* Default order:
-- Directories go first
-- Then compare size descending
-- Then compare name ascending
-*/
-bool defaultOrder(const AppData::BonsaiMenuEntry& a, const AppData::BonsaiMenuEntry& b) {
-    if (a.is_dir != b.is_dir)
-        return a.is_dir;
-
-    if (a.size != b.size)
-        return a.size > b.size;
-
-    return a.label < b.label;
-}
-
-// Whether `a` goes before `b`. Files and directories are mixed, except in the default order that is also used for equal entries
-bool isBefore(const AppData::BonsaiMenuEntry& a, const AppData::BonsaiMenuEntry& b, AppData::BonsaiMenuSort sort) {
-    switch (sort) {
-        case AppData::SORT_SIZE:
-            if (a.size != b.size) return a.size > b.size;
-            break;
-        case AppData::SORT_NAME:
-            // Same letters in another case are next to each other
-            if (const int order = strcasecmp(a.label.c_str(), b.label.c_str())) return order < 0;
-            break;
-        case AppData::SORT_GROWTH:
-            // From the largest growth to the largest shrink, unchanged entries are in between
-            if (a.growth != b.growth) return a.growth > b.growth;
-            break;
-        case AppData::SORT_CONTENTS:
-            if (a.items != b.items) return a.items > b.items;
-            break;
-        case AppData::SORT_MODIFIED:
-            if (a.modified != b.modified) return a.modified > b.modified;
-            break;
-        default:
-            break;
-    }
-
-    return defaultOrder(a, b);
-}
-
 // Text of a size change, empty if it's below the threshold
 std::string growthText(double growth) {
     const Config& config = Config::get();
@@ -315,17 +273,6 @@ std::string growthText(double growth) {
     return ss.str();
 }
 
-}
-
-std::string BonsaiMenu::title(AppData::BonsaiMenuSort sort) {
-    switch (sort) {
-        case AppData::SORT_SIZE:     return "Explorer (by size)";
-        case AppData::SORT_NAME:     return "Explorer (by name)";
-        case AppData::SORT_GROWTH:   return "Explorer (by change)";
-        case AppData::SORT_CONTENTS: return "Explorer (by items)";
-        case AppData::SORT_MODIFIED: return "Explorer (by modified)";
-        default:                     return "Explorer";
-    }
 }
 
 void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, Scanner* scanner, const fs::path& default_path) {
@@ -401,7 +348,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
 
             // Sort the aquired data
             std::sort(unsorted_entries.begin(), unsorted_entries.end(), [sort](const AppData::BonsaiMenuEntry& a, const AppData::BonsaiMenuEntry& b) {
-                return isBefore(a, b, sort);
+                return BonsaiMenuSorting::isBefore(a, b, sort);
             });
 
             std::uintmax_t total_size = 0;
