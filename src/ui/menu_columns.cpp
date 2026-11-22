@@ -197,7 +197,7 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths, int s
         // A disabled column can still have a width, when only the back entry is displayed
         auto label = text(isColumnEnabled(i) ? truncate(COLUMN_LABELS[i], widths[i]) : "");
         if (i == sorted_column) {
-            label |= color(Color::GrayDark);
+            label |= color(Color::DodgerBlue1);
         }
 
         labels.push_back(text(std::string(columnSpacing(widths, i), ' ')));
