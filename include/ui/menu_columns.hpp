@@ -58,8 +58,8 @@ namespace BonsaiMenuColumns {
     */
     std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppData::COLUMN_COUNT>& needed, int available);
 
-    // Row of labels displayed above the menus, aligned like the columns
-    Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths);
+    // Row of labels displayed above the menus, aligned like the columns. The one of `sorted_column` is gray
+    Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths, int sorted_column);
 
     // How much a directory grew or shrank since the last saved sizes, in percent
     double growthPercentage(const AppData::BonsaiMenuEntry& item);

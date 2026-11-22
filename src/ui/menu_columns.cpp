@@ -185,7 +185,7 @@ std::array<int, AppData::COLUMN_COUNT> columnWidths(const std::array<int, AppDat
     return widths;
 }
 
-Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
+Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths, int sorted_column) {
     Elements labels;
 
     for (int i = 0; i < AppData::COLUMN_COUNT; i++) {
@@ -196,6 +196,9 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths) {
         const bool align_left = i == AppData::COLUMN_USAGE || i == AppData::COLUMN_NAME;
         // A disabled column can still have a width, when only the back entry is displayed
         auto label = text(isColumnEnabled(i) ? truncate(COLUMN_LABELS[i], widths[i]) : "");
+        if (i == sorted_column) {
+            label |= color(Color::GrayDark);
+        }
 
         labels.push_back(text(std::string(columnSpacing(widths, i), ' ')));
         labels.push_back((align_left ? label : hbox({filler(), label})) | size(WIDTH, EQUAL, widths[i]));

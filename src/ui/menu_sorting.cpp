@@ -47,13 +47,13 @@ bool BonsaiMenuSorting::isBefore(const AppData::BonsaiMenuEntry& a, const AppDat
     return defaultOrder(a, b);
 }
 
-std::string BonsaiMenuSorting::title(AppData::BonsaiMenuSort sort) {
+int BonsaiMenuSorting::column(AppData::BonsaiMenuSort sort) {
     switch (sort) {
-        case AppData::SORT_SIZE:     return "Explorer (by size)";
-        case AppData::SORT_NAME:     return "Explorer (by name)";
-        case AppData::SORT_GROWTH:   return "Explorer (by change)";
-        case AppData::SORT_CONTENTS: return "Explorer (by items)";
-        case AppData::SORT_MODIFIED: return "Explorer (by modified)";
-        default:                     return "Explorer";
+        case AppData::SORT_SIZE:     return AppData::COLUMN_SIZE;
+        case AppData::SORT_NAME:     return AppData::COLUMN_NAME;
+        case AppData::SORT_GROWTH:   return AppData::COLUMN_GROWTH;
+        case AppData::SORT_CONTENTS: return AppData::COLUMN_CONTENTS;
+        case AppData::SORT_MODIFIED: return AppData::COLUMN_MODIFIED;
+        default:                     return AppData::COLUMN_COUNT;
     }
 }

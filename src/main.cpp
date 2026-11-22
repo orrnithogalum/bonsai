@@ -8,7 +8,6 @@
 #include "../include/ui/piechart.hpp"
 #include "../include/ui/treemap.hpp"
 #include "../include/ui/menu.hpp"
-#include "../include/ui/menu_sorting.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
@@ -380,7 +379,7 @@ int main(int argc, char* argv[]) {
 
         return vbox({
             text(" "),
-            text(BonsaiMenuSorting::title(data->menu_sort)) | center | bold,
+            text("Explorer") | center | bold,
             text(" "),
             text(" "),
             menu_component->Render() | flex
