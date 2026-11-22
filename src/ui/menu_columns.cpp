@@ -198,9 +198,15 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths, int s
 
         const bool align_left = i == AppData::COLUMN_USAGE || i == AppData::COLUMN_NAME;
         // A disabled column can still have a width, when only the back entry is displayed
-        auto label = text(isColumnEnabled(i) ? truncate(COLUMN_LABELS[i], widths[i]) : "");
-        if (i == sorted_column) {
-            label |= color(Color::DodgerBlue1);
+        const std::string label_text = isColumnEnabled(i) ? truncate(COLUMN_LABELS[i], widths[i]) : "";
+
+        Element label;
+        if (i == sorted_column || label_text.empty()) {
+            label = text(label_text) | color(Color::SkyBlue3);
+        } else {
+            // The key is the first character
+            const size_t key_size = Utf8ToGlyphs(label_text).front().size();
+            label = hbox({text(label_text.substr(0, key_size)) | color(Color::GrayDark), text(label_text.substr(key_size))});
         }
 
         labels.push_back(text(std::string(columnSpacing(widths, i), ' ')));
