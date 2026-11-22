@@ -38,6 +38,7 @@ set(SRC
     src/core/walker.cpp
 
     src/ui/menu.cpp
+    src/ui/menu_columns.cpp
     src/ui/menu_sorting.cpp
     src/ui/modal_confirm.cpp
     src/ui/modal_error.cpp
