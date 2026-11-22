@@ -28,12 +28,12 @@ public:
         COLUMN_COUNT
     };
 
-    // Orders of the explorer, in the order they are switched
+    // Orders of the explorer, in the order they are switched: the default one, then the same order as the columns
     enum BonsaiMenuSort {
         SORT_DEFAULT, // Folders first, then by size
-        SORT_SIZE,    // Also the order of the usage column
         SORT_NAME,
         SORT_GROWTH,
+        SORT_SIZE,    // Also the order of the usage column
         SORT_CONTENTS,
         SORT_MODIFIED,
         SORT_COUNT
