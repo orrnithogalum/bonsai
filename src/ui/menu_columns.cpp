@@ -73,17 +73,6 @@ Color usageColor(double usage) {
     return Color::Interpolate((percentage - current->percentage) / (next->percentage - current->percentage), rgb(*current), rgb(*next));
 }
 
-std::int64_t countItems(const fs::path& path) {
-    std::error_code ec;
-    std::int64_t count = 0;
-
-    for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec)) {
-        count++;
-    }
-
-    return ec ? -1 : count;
-}
-
 std::int64_t modifiedTime(const std::string& path) {
     struct stat st;
     if (stat(path.c_str(), &st) != 0) {

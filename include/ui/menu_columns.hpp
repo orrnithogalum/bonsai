@@ -12,10 +12,7 @@
 
 #include <array>
 #include <cstdint>
-#include <filesystem>
 #include <string>
-
-namespace fs = std::filesystem;
 
 namespace BonsaiMenuColumns {
     // They start with the key that shows or hides the column
@@ -31,9 +28,6 @@ namespace BonsaiMenuColumns {
 
     // Color set by the user for a percentage, blended with the next one if the gradient is enabled
     Color usageColor(double usage);
-
-    // Number of items directly inside a directory, -1 if it can't be read
-    std::int64_t countItems(const fs::path& path);
 
     // Last modification in nanoseconds, INT64_MIN if it can't be read
     std::int64_t modifiedTime(const std::string& path);

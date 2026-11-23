@@ -49,7 +49,7 @@ public:
       is_symlink → whether entry itself is a symbolic link
       usage → share of the current directory's size, from 0 to 1
       growth → size change in percent since the last saved sizes, 0 if there are none
-      items → number of items directly inside a directory, -1 for files or if it can't be read
+      items → number of items in a directory and its sub-directories, -1 for files or if it's unknown
       modified → last modification in nanoseconds, INT64_MIN if it can't be read
       cells → text displayed in each column
     */

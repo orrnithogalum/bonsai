@@ -13,17 +13,12 @@
 
 #include <algorithm>
 #include <thread>
-#include <unordered_map>
 
 using namespace BonsaiMenuColumns;
 
 void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, Scanner* scanner, const fs::path& default_path) {
     // True once the entries were listed with their final sizes
     bool scan_listed = false;
-
-    // While scanning, the same path is listed again and again: only count the contents of its directories once
-    std::unordered_map<std::string, std::int64_t> contents;
-    fs::path contents_path;
 
     while (true) {
         // Read before any size: if the scan is done at this point, every size read below is final
@@ -38,11 +33,6 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         {
             std::lock_guard<std::mutex> lock(data->menu_mutex);
             current_path = *data->path;
-        }
-
-        if (contents_path != current_path) {
-            contents_path = current_path;
-            contents.clear();
         }
 
         // Always allow going back until default_path is reached
@@ -75,14 +65,8 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                     item.snapped_size = scanner->getSnapped(entry.path());
                     item.growth = growthPercentage(item);
 
-                    if (isColumnEnabled(AppData::COLUMN_CONTENTS) || sort == AppData::SORT_CONTENTS) {
-                        auto [it, is_new] = contents.try_emplace(item.path);
-                        if (is_new) {
-                            it->second = countItems(entry.path());
-                        }
-                        item.items = it->second;
-                        item.cells[AppData::COLUMN_CONTENTS] = item.items < 0 ? "" : std::to_string(item.items);
-                    }
+                    item.items = scanner->getItems(entry.path());
+                    item.cells[AppData::COLUMN_CONTENTS] = item.items < 0 ? "" : std::to_string(item.items);
                 }
 
                 unsorted_entries.push_back(std::move(item));
@@ -199,8 +183,6 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             if (data->menu_path_changed)
                 data->menu_path_changed = false;
         }
-
-        contents.clear();
     }
 }
 
