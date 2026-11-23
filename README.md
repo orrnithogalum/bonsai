@@ -98,7 +98,7 @@ The columns of the explorer can be hidden by setting them to `false` in `[sideba
 - `name` → name
 - `change` → size changes
 - `size` → size
-- `items` → number of items in folders
+- `items` → number of files and folders in each folder, including everything in its subfolders
 - `modified` → last modification date
 
 The colors of the column labels can be changed in `[sidebar.colors]`:

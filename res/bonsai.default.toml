@@ -15,7 +15,7 @@ usage = true                                # Share of the current folder
 name = true                                 # File / folder name
 change = true                               # Size change since the last saved sizes
 size = true                                 # Size
-items = true                                # Number of items in folders
+items = true                                # Number of items in folders and their subfolders
 modified = true                             # Last modification date
 
 [sidebar.icons]
