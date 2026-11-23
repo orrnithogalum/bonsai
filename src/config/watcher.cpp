@@ -1,4 +1,5 @@
 #include "../../include/config/watcher.hpp"
+#include "../../include/config/config.hpp"
 
 #include <chrono>
 #include <optional>
@@ -23,8 +24,8 @@ Version fileVersion() {
 
 }
 
-ConfigWatcher::ConfigWatcher(std::function<void(Config)> _on_change, std::function<void(std::string)> _on_error)
-    : on_change(std::move(_on_change)), on_error(std::move(_on_error)), thread(&ConfigWatcher::run, this) {}
+ConfigWatcher::ConfigWatcher(std::function<void()> _on_change)
+    : on_change(std::move(_on_change)), thread(&ConfigWatcher::run, this) {}
 
 ConfigWatcher::~ConfigWatcher() {
     stop();
@@ -61,11 +62,6 @@ void ConfigWatcher::run() {
         }
 
         loaded = version;
-
-        try {
-            on_change(Config::read());
-        } catch (const std::exception& e) {
-            on_error(e.what());
-        }
+        on_change();
     }
 }

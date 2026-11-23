@@ -488,22 +488,19 @@ int main(int argc, char* argv[]) {
 
     /* Reload the config when its file changes
     - The watcher has its own thread, so everything is done in tasks posted to the UI thread
+    - This includes reading the file: the UI thread also writes to it, an older version must never be applied
     */
-    ConfigWatcher config_watcher(
-        [&](Config next) {
-            screen.Post(Closure([&, next = std::move(next)] {
-                apply_config(next);
-            }));
-            screen.PostEvent(Event::Custom);
-        },
-        [&](std::string error) {
-            screen.Post(Closure([&, error = std::move(error)] {
-                config_error = error;
+    ConfigWatcher config_watcher([&] {
+        screen.Post(Closure([&] {
+            try {
+                apply_config(Config::read());
+            } catch (const std::exception& e) {
+                config_error = e.what();
                 show_config_modal = true;
-            }));
-            screen.PostEvent(Event::Custom);
-        }
-    );
+            }
+        }));
+        screen.PostEvent(Event::Custom);
+    });
 
     // Render UI
     screen.Loop(app);
