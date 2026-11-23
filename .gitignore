@@ -11,3 +11,6 @@ gen/
 
 # local notes
 RELEASING.md
+
+# local scripts
+*.fish
