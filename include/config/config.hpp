@@ -10,6 +10,8 @@ Explanation:
 
 #pragma once
 
+#include "../core/app_data.hpp"
+
 #include <ftxui/screen/color.hpp>
 
 #include <array>
@@ -68,6 +70,8 @@ public:
     bool SIDEBAR_SHOW_SIZE = true;
     bool SIDEBAR_SHOW_ITEMS = true;
     bool SIDEBAR_SHOW_MODIFIED = true;
+
+    AppData::BonsaiMenuSort SIDEBAR_SORT = AppData::SORT_DEFAULT;
 
     /* Current config:
     - Loaded at first access, throws if the config file is invalid

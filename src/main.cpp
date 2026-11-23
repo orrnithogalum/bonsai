@@ -455,7 +455,8 @@ int main(int argc, char* argv[]) {
 
         // Switch to the next order of the explorer
         if((event == Event::Character('o') || event == Event::Character('O')) && !modal_open) {
-            data->menu_sort = static_cast<AppData::BonsaiMenuSort>((data->menu_sort + 1) % AppData::SORT_COUNT);
+            config.SIDEBAR_SORT = static_cast<AppData::BonsaiMenuSort>((config.SIDEBAR_SORT + 1) % AppData::SORT_COUNT);
+            config.publish();
 
             {
                 std::lock_guard<std::mutex> lock(data->cv_mutex);

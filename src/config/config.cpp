@@ -5,6 +5,7 @@
 #include <toml++/toml.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <fstream>
@@ -136,6 +137,17 @@ const char* read(const toml::node& node, std::vector<Config::ColorStop>& out) {
     return nullptr;
 }
 
+// Names of the explorer orders, in the order of AppData::BonsaiMenuSort
+const std::array<std::string, AppData::SORT_COUNT> SORT_NAMES = {"default", "name", "change", "size", "items", "modified"};
+
+const char* read(const toml::node& node, AppData::BonsaiMenuSort& out) {
+    const auto name = std::find(SORT_NAMES.begin(), SORT_NAMES.end(), node.value_or(std::string()));
+    if (name == SORT_NAMES.end()) return "one of \"default\", \"name\", \"change\", \"size\", \"items\" or \"modified\"";
+
+    out = static_cast<AppData::BonsaiMenuSort>(name - SORT_NAMES.begin());
+    return nullptr;
+}
+
 struct Field {
     const char* path;
     std::function<const char*(const toml::node&, Config&)> read;
@@ -157,6 +169,7 @@ const std::vector<Field>& fields() {
 
         field("sidebar.growth_threshold_percentage", &Config::SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE),
         field("sidebar.width",                       &Config::SIDEBAR_WIDTH),
+        field("sidebar.sort",                        &Config::SIDEBAR_SORT),
         field("sidebar.columns.usage",               &Config::SIDEBAR_SHOW_USAGE),
         field("sidebar.columns.name",                &Config::SIDEBAR_SHOW_NAME),
         field("sidebar.columns.change",              &Config::SIDEBAR_SHOW_CHANGE),

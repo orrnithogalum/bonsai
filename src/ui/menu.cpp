@@ -24,7 +24,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         // Read before any size: if the scan is done at this point, every size read below is final
         const bool scan_running = scanner->isRunning();
 
-        const AppData::BonsaiMenuSort sort = data->menu_sort;
+        const AppData::BonsaiMenuSort sort = Config::get().SIDEBAR_SORT;
 
         std::vector<AppData::BonsaiMenuEntry> new_entries;
         std::vector<std::string> new_labels;
@@ -334,7 +334,7 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
 
         // Only the menus scroll, the labels stay in place
         return vbox({
-            columnLabels(layout->widths, BonsaiMenuSorting::column(data->menu_sort)),
+            columnLabels(layout->widths, BonsaiMenuSorting::column(Config::get().SIDEBAR_SORT)),
             separator(),
             hbox({
                 columns->Render() | frame | flex,
