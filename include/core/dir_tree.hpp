@@ -7,8 +7,8 @@ Explanation:
 - Built for one scan running on many threads while the UI reads from it:
     - Nodes live in chunks that never move, so a node reference stays valid forever.
     - A directory's block of children is published once, fully built, through an atomic pointer.
-    - Sizes are atomics: scanner threads add to them, UI threads read them, nobody takes a lock.
-- A node's size is the total of its whole subtree. It grows while the scan is running.
+    - Sizes and numbers of items are atomics: scanner threads add to them, UI threads read them, nobody takes a lock.
+- A node's size and number of items are the totals of its whole subtree. They grow while the scan is running.
 */
 
 #pragma once
@@ -45,8 +45,10 @@ public:
     struct Node {
         std::atomic<uint64_t> size{0};            // Bytes used on the disk by this directory and everything below it
         std::atomic<uint64_t> snapped{0};         // Same, as saved by the previous run
+        std::atomic<uint64_t> items{0};           // Files and directories below this directory, at any depth
         std::atomic<const Block*> children{nullptr}; // nullptr: not listed yet, or no sub-directories
         uint32_t parent = NONE;
+        std::atomic<bool> listed{false};          // Stays false if it can't be read, or if the scan skips it
         std::atomic<bool> removed{false};
     };
 
@@ -65,9 +67,9 @@ public:
     */
     const Block* attach(uint32_t dir, const std::vector<char>& names, uint32_t count);
 
-    // Adds / removes `bytes` on `dir` and on every directory above it.
-    void add(uint32_t dir, uint64_t bytes);
-    void subtract(uint32_t dir, uint64_t bytes);
+    // Adds / removes `bytes` and `items` on `dir` and on every directory above it.
+    void add(uint32_t dir, uint64_t bytes, uint64_t items);
+    void subtract(uint32_t dir, uint64_t bytes, uint64_t items);
 
     // Resolves an absolute path to its node, or NONE if it isn't a (known) directory under the root.
     uint32_t find(std::string_view path) const;

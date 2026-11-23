@@ -1,6 +1,6 @@
 /* SCANNER
 Explanation:
-- This class scans a filesystem path and computes the total disk usage of directories.
+- This class scans a filesystem path and computes the total disk usage and number of items of directories.
 - The scan runs on several threads (see Walker) and stores its results in a tree (see DirTree).
 - A directory is never counted twice, even if it can be reached through two paths.
 - Sizes can be read while the scan is running: they are atomics, so get() never waits for the scan.
@@ -8,6 +8,7 @@ Explanation:
 - Public interface includes:
     - scan() to start scanning the root path.
     - get(path) to retrieve the total size of a directory (thread-safe).
+    - getItems(path) to retrieve the number of items in a directory and its sub-directories (thread-safe).
     - snapshot() to save the sizes to the cache, once the scan has completed.
     - startRefresh() and refresh() to scan again.
 */
@@ -76,6 +77,9 @@ public:
 
     uint64_t get(const fs::path& path);
     uint64_t getSnapped(const fs::path& path);
+
+    // -1 if the directory wasn't listed: it's a link, it can't be read, it's skipped by the scan, etc.
+    int64_t getItems(const fs::path& path);
 
 private:
     fs::path path;

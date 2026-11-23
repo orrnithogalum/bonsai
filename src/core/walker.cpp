@@ -182,6 +182,7 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
 
     // A directory takes space too, for the list of its entries
     uint64_t used_bytes = DiskUsage::of(st);
+    uint64_t item_count = 0;
     uint32_t dir_count = 0;
     scratch.names.clear();
 
@@ -201,6 +202,8 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
 
             if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0')))
                 continue;
+
+            item_count++;
 
             unsigned char type = entry->type;
 
@@ -237,5 +240,6 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
             queues[self].tasks.push_back(Task{block->first + i, st.st_dev});
     }
 
-    tree.add(task.dir, used_bytes);
+    tree.node(task.dir).listed.store(true, std::memory_order_relaxed);
+    tree.add(task.dir, used_bytes, item_count);
 }

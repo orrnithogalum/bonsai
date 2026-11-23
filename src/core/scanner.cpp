@@ -33,21 +33,20 @@ struct Remover {
             return error(path);
 
         if (S_ISDIR(st.st_mode))
-            return removeDirectory(parent_fd, name, path);
+            return removeDirectory(parent_fd, name, path, parent);
 
         if (unlinkat(parent_fd, name.c_str(), 0) != 0)
             return error(path);
 
-        // The other types aren't counted by the scan
-        if (S_ISREG(st.st_mode))
-            subtract(parent, DiskUsage::of(st));
+        // The other types have no size in the scan
+        subtract(parent, S_ISREG(st.st_mode) ? DiskUsage::of(st) : 0, 1);
 
         on_progress();
         return "";
     }
 
 private:
-    std::string removeDirectory(int parent_fd, const std::string& name, const std::string& path) {
+    std::string removeDirectory(int parent_fd, const std::string& name, const std::string& path, uint32_t parent) {
         const int fd = openat(parent_fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         if (fd < 0)
             return error(path);
@@ -85,18 +84,19 @@ private:
 
         if (id != DirTree::NONE) {
             // What is left is the directory itself, and files that changed since the scan
-            subtract(id, tree.node(id).size.load());
+            subtract(id, tree.node(id).size.load(), tree.node(id).items.load());
             tree.node(id).removed = true;
         }
+        subtract(parent, 0, 1);
 
         on_progress();
         return "";
     }
 
     // Never more than what was counted in `dir`: it could have changed since the scan, or have been skipped by it
-    void subtract(uint32_t dir, uint64_t bytes) {
+    void subtract(uint32_t dir, uint64_t bytes, uint64_t items) {
         if (dir != DirTree::NONE)
-            tree.subtract(dir, std::min(bytes, tree.node(dir).size.load()));
+            tree.subtract(dir, std::min(bytes, tree.node(dir).size.load()), std::min(items, tree.node(dir).items.load()));
     }
 
     static std::string error(const std::string& path) {
@@ -221,6 +221,16 @@ uint64_t Scanner::getSnapped(const fs::path& path) {
         return tree->node(id).snapped.load(std::memory_order_relaxed);
 
     return 0;
+}
+
+int64_t Scanner::getItems(const fs::path& path) {
+    const auto tree = currentTree();
+    uint32_t id = tree->find(path.native());
+
+    if (id != DirTree::NONE && tree->node(id).listed.load(std::memory_order_relaxed))
+        return static_cast<int64_t>(tree->node(id).items.load(std::memory_order_relaxed));
+
+    return -1;
 }
 
 Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path, const std::function<void()>& on_progress) {

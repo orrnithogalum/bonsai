@@ -1,6 +1,6 @@
 /* WALKER
 Explanation:
-- Scans a directory tree on several threads and fills a DirTree with the disk usage of every directory.
+- Scans a directory tree on several threads and fills a DirTree with the disk usage and the number of items of every directory.
 - This is the Linux version of fsearch's crawler (walk.rs):
     - One getdents64() call returns a few thousand names together with their type, so a
       directory is read in one or two system calls and only regular files need a stat.
@@ -9,7 +9,7 @@ Explanation:
     - Every directory is a task. Each thread works depth first on its own tasks and steals the
       oldest tasks of another thread when it runs out, which keeps all threads busy on any tree shape.
 - Same rules as the old recursive scan:
-    - Symlinks are skipped, so are sockets, pipes and devices.
+    - Symlinks, sockets, pipes and devices are counted as items, but they have no size and links aren't followed.
     - /proc, /sys and network shares (NFS, SMB) are not entered.
     - A directory is only counted once, even if it is reachable twice (bind mounts).
 */

@@ -109,21 +109,26 @@ const DirTree::Block* DirTree::attach(uint32_t dir, const std::vector<char>& nam
     return block;
 }
 
-void DirTree::add(uint32_t dir, uint64_t bytes) {
-    if (bytes == 0)
+void DirTree::add(uint32_t dir, uint64_t bytes, uint64_t items) {
+    if (bytes == 0 && items == 0)
         return;
 
-    for (uint32_t id = dir; id != NONE; id = node(id).parent)
+    for (uint32_t id = dir; id != NONE; id = node(id).parent) {
         node(id).size.fetch_add(bytes, std::memory_order_relaxed);
+        node(id).items.fetch_add(items, std::memory_order_relaxed);
+    }
 }
 
-void DirTree::subtract(uint32_t dir, uint64_t bytes) {
-    for (uint32_t id = dir; id != NONE; id = node(id).parent) {
-        auto& size = node(id).size;
-        uint64_t current = size.load(std::memory_order_relaxed);
+void DirTree::subtract(uint32_t dir, uint64_t bytes, uint64_t items) {
+    // Never go below zero: the disk may have changed since the scan
+    const auto decrease = [](std::atomic<uint64_t>& total, uint64_t amount) {
+        uint64_t current = total.load(std::memory_order_relaxed);
+        while (!total.compare_exchange_weak(current, current > amount ? current - amount : 0)) {}
+    };
 
-        // Never go below zero: the disk may have changed since the scan
-        while (!size.compare_exchange_weak(current, current > bytes ? current - bytes : 0)) {}
+    for (uint32_t id = dir; id != NONE; id = node(id).parent) {
+        decrease(node(id).size, bytes);
+        decrease(node(id).items, items);
     }
 }
 
