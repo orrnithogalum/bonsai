@@ -174,6 +174,8 @@ const std::vector<Field>& fields() {
         field("sidebar.icons.shrink",                &Config::SIDEBAR_SHRINK_ICON),
         field("sidebar.colors.growth",               &Config::SIDEBAR_GROWTH_COLOR),
         field("sidebar.colors.shrink",               &Config::SIDEBAR_SHRINK_COLOR),
+        field("sidebar.colors.column_key",           &Config::SIDEBAR_COLUMN_KEY_COLOR),
+        field("sidebar.colors.sorted_column",        &Config::SIDEBAR_SORTED_COLUMN_COLOR),
         field("sidebar.colors.usage",                &Config::SIDEBAR_USAGE_COLORS),
         field("sidebar.colors.usage_gradient",       &Config::SIDEBAR_USAGE_GRADIENT),
 
@@ -351,5 +353,23 @@ ftxui::Color Config::shrinkColor() {
         config.SIDEBAR_SHRINK_COLOR[0],
         config.SIDEBAR_SHRINK_COLOR[1],
         config.SIDEBAR_SHRINK_COLOR[2]
+    );
+}
+
+ftxui::Color Config::columnKeyColor() {
+    const auto& config = Config::get();
+    return ftxui::Color::RGB(
+        config.SIDEBAR_COLUMN_KEY_COLOR[0],
+        config.SIDEBAR_COLUMN_KEY_COLOR[1],
+        config.SIDEBAR_COLUMN_KEY_COLOR[2]
+    );
+}
+
+ftxui::Color Config::sortedColumnColor() {
+    const auto& config = Config::get();
+    return ftxui::Color::RGB(
+        config.SIDEBAR_SORTED_COLUMN_COLOR[0],
+        config.SIDEBAR_SORTED_COLUMN_COLOR[1],
+        config.SIDEBAR_SORTED_COLUMN_COLOR[2]
     );
 }

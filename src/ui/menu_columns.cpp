@@ -202,11 +202,11 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths, int s
 
         Element label;
         if (i == sorted_column || label_text.empty()) {
-            label = text(label_text) | color(Color::SkyBlue3);
+            label = text(label_text) | color(Config::sortedColumnColor());
         } else {
             // The key is the first character
             const size_t key_size = Utf8ToGlyphs(label_text).front().size();
-            label = hbox({text(label_text.substr(0, key_size)) | color(Color::GrayDark), text(label_text.substr(key_size))});
+            label = hbox({text(label_text.substr(0, key_size)) | color(Config::columnKeyColor()), text(label_text.substr(key_size))});
         }
 
         labels.push_back(text(std::string(columnSpacing(widths, i), ' ')));

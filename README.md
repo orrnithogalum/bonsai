@@ -66,7 +66,7 @@ bonsai --version   # print the version
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
 - `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
 - `1` to `6` → show or hide a column of the explorer, the number is in its label. Use the config file to hide it on every launch
-- `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. The label of the sorted column is blue
+- `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. The label of the sorted column is colored
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 - `SHIFT + S` → save the current sizes without confirmation
@@ -100,6 +100,10 @@ The columns of the explorer can be hidden by setting them to `false` in `[sideba
 - `size` → size
 - `items` → number of items in folders
 - `modified` → last modification date
+
+The colors of the column labels can be changed in `[sidebar.colors]`:
+- `column_key` → number that shows or hides the column
+- `sorted_column` → label of the column the explorer is sorted by
 
 The colors of the usage column depend on the percentage:
 - `sidebar.colors.usage` → list of percentages and their color
