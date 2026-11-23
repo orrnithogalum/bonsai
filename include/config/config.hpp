@@ -44,7 +44,7 @@ public:
     std::array<int, 3> SIDEBAR_GROWTH_COLOR = {255, 175, 95};
     std::array<int, 3> SIDEBAR_SHRINK_COLOR = {95, 125, 255};
     std::array<int, 3> SIDEBAR_COLUMN_KEY_COLOR = {182, 187, 255};
-    std::array<int, 3> SIDEBAR_SORTED_COLUMN_COLOR = {30, 144, 255};
+    std::array<int, 3> SIDEBAR_SORTED_COLUMN_COLOR = {177, 185, 249};
 
     // Always sorted by percentage
     std::vector<ColorStop> SIDEBAR_USAGE_COLORS;

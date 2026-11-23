@@ -34,7 +34,7 @@ shrink = ""
 growth = [255, 175, 95]
 shrink = [95, 125, 255]
 column_key = [182, 187, 255]                # Number before the label of each column
-sorted_column = [30, 144, 255]              # Label of the column the explorer is sorted by
+sorted_column = [177, 185, 249]             # Label of the column the explorer is sorted by
 usage_gradient = true                       # Blend the colors of the usage column (false = each color is used as is, until the next percentage)
 usage = [                                   # Colors of the usage column, from each percentage
     { percentage = 0, color = [95, 215, 135] },
