@@ -28,10 +28,6 @@ fs::path homePath() {
     return pw && pw->pw_dir ? pw->pw_dir : "";
 }
 
-fs::path sidebarWidthPath() {
-    return homePath() / ".local/state/bonsai/sidebar_width";
-}
-
 std::string_view defaultConfig() {
     return {reinterpret_cast<const char*>(bonsai_default), bonsai_default_len};
 }
@@ -310,6 +306,12 @@ void Config::saveSort() const {
     save("sidebar", "sort", '"' + SORT_NAMES[SIDEBAR_SORT] + '"');
 }
 
+void Config::saveSidebarWidth() const {
+    if (SIDEBAR_WIDTH != configured_sidebar_width) {
+        save("sidebar", "width", std::to_string(SIDEBAR_WIDTH));
+    }
+}
+
 void Config::save(const std::string& section, const std::string& key, const std::string& value) {
     // Creating the file would skip the conversion of the old one
     if (needsConversion()) return;
@@ -370,7 +372,7 @@ Config Config::load() {
         config = parse(path, path.string());
     }
 
-    config.loadSidebarWidth();
+    config.configured_sidebar_width = config.SIDEBAR_WIDTH;
     return config;
 }
 
@@ -388,27 +390,6 @@ Config Config::parse(const fs::path& path, const std::string& name) {
     }
 
     return config;
-}
-
-void Config::loadSidebarWidth() {
-    configured_sidebar_width = SIDEBAR_WIDTH;
-
-    std::ifstream in(sidebarWidthPath());
-    int configured, saved;
-    if (in >> configured >> saved && configured == configured_sidebar_width) {
-        SIDEBAR_WIDTH = saved;
-    }
-}
-
-bool Config::saveSidebarWidth() const {
-    const fs::path path = sidebarWidthPath();
-
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-
-    std::ofstream out(path, std::ios::trunc);
-    out << configured_sidebar_width << ' ' << SIDEBAR_WIDTH << '\n';
-    return out.good();
 }
 
 ftxui::Color Config::growthColor() {

@@ -5,7 +5,7 @@ Explanation:
 - Configuration values include sidebar icons, chart parameters, colors, and UI sizing
 - Singleton pattern ensures only one Config object exists at runtime
 - The file is in TOML and parsed with toml++, only included in config.cpp as it's slow to compile
-- Only the order and the columns of the explorer are written to the file of the user, when they are changed in the app
+- Only the order, the columns and the width of the explorer are written to the file of the user, when they are changed in the app
 */
 
 #pragma once
@@ -112,11 +112,8 @@ public:
     void saveColumn(bool Config::* column) const;
     void saveSort() const;
 
-    /* Save the width of the sidebar:
-    - It has its own file, as it depends on the size of the terminal
-    - The width set in the config is saved with it: if the user changes it, it's used again instead of the saved one
-    */
-    bool saveSidebarWidth() const;
+    // Same, but does nothing if the sidebar wasn't resized
+    void saveSidebarWidth() const;
 
     static ftxui::Color growthColor();
     static ftxui::Color shrinkColor();
@@ -124,10 +121,8 @@ public:
     static ftxui::Color sortedColumnColor();
 
 private:
+    // Width in the config file, the current one is only saved when closing bonsai
     int configured_sidebar_width = SIDEBAR_WIDTH;
-
-    // Use the last width of the sidebar, unless the one in the config was changed since then
-    void loadSidebarWidth();
 
     static void save(const std::string& section, const std::string& key, const std::string& value);
     static Config load();

@@ -7,7 +7,7 @@ scanner_threads = 0                         # Threads used to scan the disk (0 =
 
 [sidebar]
 growth_threshold_percentage = 0.2           # Show size changes above this percentage
-width = 40                                  # Initial width, bonsai then remembers the last one used
+width = 40                                  # Width, bonsai saves the last one used when closing
 sort = "default"                            # Order of the explorer: default (folders first, then by size), name, change, size, items or modified
 
 # Columns displayed in the explorer

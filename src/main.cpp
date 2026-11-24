@@ -536,7 +536,11 @@ int main(int argc, char* argv[]) {
     AppData::stop(data);
 
     // Save sidebar width
-    config.saveSidebarWidth();
+    try {
+        config.saveSidebarWidth();
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << std::endl;
+    }
 
     scanner_thread.join();
     menu_thread.join();
