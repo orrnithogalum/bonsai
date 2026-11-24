@@ -65,7 +65,7 @@ bonsai --version   # print the version
 - `SUPPR` → delete the selected file / folder. If you quit before the end, bonsai finishes the deletion before closing
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
 - `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
-- `1` to `6` → show or hide a column of the explorer, the number is in its label. Use the config file to hide it on every launch
+- `1` to `6` → show or hide a column of the explorer, the number is in its label
 - `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. The label of the sorted column is colored
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
@@ -80,7 +80,7 @@ bonsai --version   # print the version
 
 ## Configuration
 
-The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai never modifies it: the last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
+The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai only writes to it to remember the order and the columns of the explorer when you change them with `O` and `1` to `6`, the rest of the file stays as you wrote it. The last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
 
 Changes are applied as soon as the file is saved, except `app.scanner_threads` that is used from the next scan. If the new config is invalid, bonsai shows why and keeps using the previous one.
 
@@ -92,6 +92,8 @@ Bonsai shows how much each folder grew or shrank compared to the sizes saved in 
 - `app.enable_folder_size_percentages` → show the size changes
 - `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
 - `sidebar.icons.growth` / `sidebar.icons.shrink` → icons shown next to the size changes
+
+The order of the explorer is `sidebar.sort`: `"default"` (folders first, then by size), `"name"`, `"change"`, `"size"`, `"items"` or `"modified"`.
 
 The columns of the explorer can be hidden by setting them to `false` in `[sidebar.columns]`:
 - `usage` → share of the current folder
