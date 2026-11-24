@@ -191,7 +191,7 @@ Element columnLabels(const std::array<int, AppData::COLUMN_COUNT>& widths, int s
 
         Element label;
         if (i == sorted_column || label_text.empty()) {
-            label = text(label_text) | color(Config::sortedColumnColor());
+            label = text(label_text) | color(Config::highlightColor());
         } else {
             // The key is the first character
             const size_t key_size = Utf8ToGlyphs(label_text).front().size();

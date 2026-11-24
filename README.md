@@ -105,7 +105,7 @@ The columns of the explorer can be hidden by setting them to `false` in `[sideba
 
 The colors of the column labels can be changed in `[sidebar.colors]`:
 - `column_key` → number that shows or hides the column
-- `sorted_column` → label of the column the explorer is sorted by
+- `highlight` → label of the column the explorer is sorted by
 
 The colors of the usage column depend on the percentage:
 - `sidebar.colors.usage` → list of percentages and their color
