@@ -80,7 +80,7 @@ bonsai --version   # print the version
 
 ## Configuration
 
-The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai only writes to it to remember the order and the columns of the explorer when you change them with `O` and `1` to `6`, the rest of the file stays as you wrote it. The last width of the sidebar is saved in `~/.local/state/bonsai/sidebar_width`.
+The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai only writes to it to remember the order, the columns and the width of the explorer when you change them in the app, the rest of the file stays as you wrote it. The width is saved when closing bonsai.
 
 Changes are applied as soon as the file is saved, except `app.scanner_threads` that is used from the next scan. If the new config is invalid, bonsai shows why and keeps using the previous one.
 
