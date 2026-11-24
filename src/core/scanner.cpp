@@ -111,6 +111,9 @@ private:
 */
 const std::string SNAPSHOT_HEADER = "# bonsai disk usage";
 
+// Second line, missing from the files that were saved without the directories of size 0
+const std::string SNAPSHOT_COMPLETE = "# all folders";
+
 }
 
 std::shared_ptr<DirTree> Scanner::currentTree() const {
@@ -131,8 +134,14 @@ void Scanner::loadSnapshot(DirTree& into) {
     std::string line;
     if (!std::getline(in, line) || line != SNAPSHOT_HEADER) return;
 
+    bool complete = false;
     while (std::getline(in, line)) {
         if (line.empty()) continue;
+
+        if (line == SNAPSHOT_COMPLETE) {
+            complete = true;
+            continue;
+        }
 
         auto tabPos = line.rfind('\t');
         if (tabPos == std::string::npos) continue;
@@ -144,11 +153,21 @@ void Scanner::loadSnapshot(DirTree& into) {
 
             // Directories that no longer exist are dropped
             uint32_t id = into.find(path);
-            if (id != DirTree::NONE)
+            if (id != DirTree::NONE) {
                 into.node(id).snapped.store(size, std::memory_order_relaxed);
+                into.node(id).saved.store(true, std::memory_order_relaxed);
+            }
         } catch (const std::exception&) {
             continue;
         }
+    }
+
+    // Directories of size 0 were probably there already, but left out of the file
+    if (!complete) {
+        into.forEach([](const std::string&, DirTree::Node& dir) {
+            if (dir.size.load(std::memory_order_relaxed) == 0)
+                dir.saved.store(true, std::memory_order_relaxed);
+        });
     }
 }
 
@@ -176,15 +195,11 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
         return ScannerSnapshotResult{"Can't open " + this->db_path.string(), true};
     }
 
-    out << SNAPSHOT_HEADER << '\n';
+    out << SNAPSHOT_HEADER << '\n' << SNAPSHOT_COMPLETE << '\n';
 
     tree->forEach([&out](const std::string& path, const DirTree::Node& dir) {
-        uint64_t size = dir.size.load(std::memory_order_relaxed);
-
-        // An empty directory reads back as 0 anyway
-        if (size != 0) {
-            out << path << '\t' << size << '\n';
-        }
+        // Directories of size 0 too, to know that they aren't new
+        out << path << '\t' << dir.size.load(std::memory_order_relaxed) << '\n';
     });
 
     out.close();
@@ -195,6 +210,7 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
     // The saved sizes are now the ones to compare to
     tree->forEach([](const std::string&, DirTree::Node& dir) {
         dir.snapped.store(dir.size.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        dir.saved.store(true, std::memory_order_relaxed);
     });
 
     return ScannerSnapshotResult{"", false};
