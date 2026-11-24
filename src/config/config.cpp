@@ -1,5 +1,6 @@
 #include "../../include/config/config.hpp"
 #include "../../include/config/legacy.hpp"
+#include "../../include/config/editor.hpp"
 
 #include <gen/defaults.hpp>
 #include <toml++/toml.hpp>
@@ -14,6 +15,7 @@
 #include <mutex>
 #include <optional>
 #include <pwd.h>
+#include <sstream>
 #include <stdexcept>
 #include <unistd.h>
 
@@ -287,6 +289,64 @@ void Config::replace(Config next) {
 
 void Config::publish() const {
     set(*this);
+}
+
+void Config::saveColumn(bool Config::* column) const {
+    static const std::vector<std::pair<bool Config::*, std::string>> keys = {
+        {&Config::SIDEBAR_SHOW_USAGE,    "usage"},
+        {&Config::SIDEBAR_SHOW_NAME,     "name"},
+        {&Config::SIDEBAR_SHOW_CHANGE,   "change"},
+        {&Config::SIDEBAR_SHOW_SIZE,     "size"},
+        {&Config::SIDEBAR_SHOW_ITEMS,    "items"},
+        {&Config::SIDEBAR_SHOW_MODIFIED, "modified"},
+    };
+
+    for (const auto& [setting, key] : keys) {
+        if (setting == column) save("sidebar.columns", key, this->*column ? "true" : "false");
+    }
+}
+
+void Config::saveSort() const {
+    save("sidebar", "sort", '"' + SORT_NAMES[SIDEBAR_SORT] + '"');
+}
+
+void Config::save(const std::string& section, const std::string& key, const std::string& value) {
+    // Creating the file would skip the conversion of the old one
+    if (needsConversion()) return;
+    if (!fs::exists(path())) createDefault();
+
+    // The file can be a symlink (dotfiles): it's replaced where it really is
+    const fs::path file = fs::canonical(path());
+
+    std::ifstream in(file, std::ios::binary);
+    std::ostringstream content;
+    content << in.rdbuf();
+    if (!in) throw std::runtime_error("Can't read " + file.string());
+
+    std::string edited;
+    try {
+        edited = ConfigEditor::set(content.str(), section, key, value);
+    } catch (const toml::parse_error& error) {
+        throw std::runtime_error("Can't save " + section + "." + key + ", " + file.filename().string() + ":"
+                                 + std::to_string(error.source().begin.line) + " is invalid: " + std::string(error.description()));
+    }
+
+    if (edited == content.str()) return;
+
+    // A read-only file stays as it is, even if its folder can be written to
+    if (access(file.c_str(), W_OK) != 0) throw std::runtime_error("Can't write to " + file.string());
+
+    // Written next to it then renamed, so there is never half of a config
+    const fs::path next = file.string() + ".new";
+    writeConfigFile(next, edited);
+
+    std::error_code ec;
+    fs::permissions(next, fs::status(file).permissions(), ec);
+    fs::rename(next, file, ec);
+    if (ec) {
+        fs::remove(next, ec);
+        throw std::runtime_error("Can't write to " + file.string());
+    }
 }
 
 void Config::set(Config config) {

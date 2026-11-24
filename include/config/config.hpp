@@ -5,7 +5,7 @@ Explanation:
 - Configuration values include sidebar icons, chart parameters, colors, and UI sizing
 - Singleton pattern ensures only one Config object exists at runtime
 - The file is in TOML and parsed with toml++, only included in config.cpp as it's slow to compile
-- The file of the user is never modified
+- Only the order and the columns of the explorer are written to the file of the user, when they are changed in the app
 */
 
 #pragma once
@@ -105,8 +105,15 @@ public:
     // Make the settings changed in this config the current ones, the config file stays the same
     void publish() const;
 
+    /* Save a setting of this config in the config file:
+    - Nothing else changes in the file, see ConfigEditor
+    - Throws if the file is invalid or can't be written
+    */
+    void saveColumn(bool Config::* column) const;
+    void saveSort() const;
+
     /* Save the width of the sidebar:
-    - It has its own file, so that the config file of the user is never modified
+    - It has its own file, as it depends on the size of the terminal
     - The width set in the config is saved with it: if the user changes it, it's used again instead of the saved one
     */
     bool saveSidebarWidth() const;
@@ -122,6 +129,7 @@ private:
     // Use the last width of the sidebar, unless the one in the config was changed since then
     void loadSidebarWidth();
 
+    static void save(const std::string& section, const std::string& key, const std::string& value);
     static Config load();
     static void set(Config config);
 

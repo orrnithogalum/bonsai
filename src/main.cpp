@@ -16,6 +16,7 @@
 #include <filesystem>
 
 #include <atomic>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <unistd.h>
@@ -95,9 +96,9 @@ int main(int argc, char* argv[]) {
     bool show_config_modal = false;
     int convert_selected = BonsaiModalConfirm::CONFIRM_BUTTON;
     bool show_convert_modal = Config::needsConversion();
-    bool show_convert_error_modal = false;
+    bool show_update_error_modal = false;
     std::string config_error;
-    std::string convert_error;
+    std::string update_error;
     Scanner::ScannerRemoveResult result = Scanner::ScannerRemoveResult{"", false};
     Scanner::ScannerSnapshotResult save_result = Scanner::ScannerSnapshotResult{"", false};
 
@@ -121,6 +122,22 @@ int main(int argc, char* argv[]) {
         }
 
         data->cv.notify_all();
+    };
+
+    // Save a setting changed with a key. If it fails (e.g. read-only config), it's only said once as the setting still works until bonsai is closed
+    bool save_failed = false;
+    auto save_setting = [&](const std::function<void()>& save) {
+        try {
+            save();
+            save_failed = false;
+        } catch (const std::exception& e) {
+            if(!save_failed) {
+                update_error = e.what();
+                show_update_error_modal = true;
+            }
+
+            save_failed = true;
+        }
     };
 
     // Show the new sizes, after they changed on another thread
@@ -264,8 +281,8 @@ int main(int argc, char* argv[]) {
         try {
             Config::createDefault();
         } catch (const std::exception& e) {
-            convert_error = e.what();
-            show_convert_error_modal = true;
+            update_error = e.what();
+            show_update_error_modal = true;
         }
     };
 
@@ -280,17 +297,17 @@ int main(int argc, char* argv[]) {
                 apply_config(Config::read());
                 Config::archiveOld();
             } catch (const std::exception& e) {
-                convert_error = e.what();
-                show_convert_error_modal = true;
+                update_error = e.what();
+                show_update_error_modal = true;
             }
         },
         cancel_convert,
         &convert_selected
     );
 
-    auto convert_error_modal = BonsaiModalError::error("Error while updating the config.", convert_error,
-        [&show_convert_error_modal](){
-            show_convert_error_modal = false;
+    auto update_error_modal = BonsaiModalError::error("Error while updating the config.", update_error,
+        [&show_update_error_modal](){
+            show_update_error_modal = false;
         }
     );
 
@@ -395,7 +412,7 @@ int main(int argc, char* argv[]) {
     window |= Modal(save_error_modal, &show_save_error_modal);
     window |= Modal(config_modal, &show_config_modal);
     window |= Modal(convert_modal, &show_convert_modal);
-    window |= Modal(convert_error_modal, &show_convert_error_modal);
+    window |= Modal(update_error_modal, &show_update_error_modal);
 
     // Let the app handle Ctrl+C, so that it closes the same way as with q
     screen.ForceHandleCtrlC(false);
@@ -403,7 +420,7 @@ int main(int argc, char* argv[]) {
     // Quit with q, allow sidebar resize with arrow keys
     auto app = CatchEvent(window, [&](Event event) {
         const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_save_error_modal || show_config_modal
-            || show_convert_modal || show_convert_error_modal;
+            || show_convert_modal || show_update_error_modal;
 
         if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
             screen.Exit();
@@ -437,11 +454,12 @@ int main(int argc, char* argv[]) {
             return true;
         }
 
-        // Show or hide a column of the explorer, until the config is loaded again
+        // Show or hide a column of the explorer
         if(event.is_character() && event.character().size() == 1 && !modal_open) {
             if(const auto setting = BonsaiMenuColumns::columnSetting(event.character()[0] - '1')) {
                 config.*setting = !(config.*setting);
                 config.publish();
+                save_setting([&] { config.saveColumn(setting); });
 
                 {
                     std::lock_guard<std::mutex> lock(data->cv_mutex);
@@ -457,6 +475,7 @@ int main(int argc, char* argv[]) {
         if((event == Event::Character('o') || event == Event::Character('O')) && !modal_open) {
             config.SIDEBAR_SORT = static_cast<AppData::BonsaiMenuSort>((config.SIDEBAR_SORT + 1) % AppData::SORT_COUNT);
             config.publish();
+            save_setting([&] { config.saveSort(); });
 
             {
                 std::lock_guard<std::mutex> lock(data->cv_mutex);
