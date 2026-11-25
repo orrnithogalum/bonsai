@@ -91,6 +91,7 @@ If you used a version with a `bonsai.conf` file, bonsai asks to convert it on th
 Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
 - `app.enable_folder_size_percentages` → show the size changes
 - `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
+- `sidebar.colors.highlight` → color of the folders that aren't in the saved sizes
 - `sidebar.icons.growth` / `sidebar.icons.shrink` → icons shown next to the size changes
 
 The order of the explorer is `sidebar.sort`: `"default"` (folders first, then by size), `"name"`, `"change"`, `"size"`, `"items"` or `"modified"`.
@@ -103,9 +104,9 @@ The columns of the explorer can be hidden by setting them to `false` in `[sideba
 - `items` → number of files and folders in each folder, including everything in its subfolders
 - `modified` → last modification date
 
-The colors of the column labels can be changed in `[sidebar.colors]`:
+These colors can be changed in `[sidebar.colors]`:
 - `column_key` → number that shows or hides the column
-- `highlight` → label of the column the explorer is sorted by
+- `highlight` → folders created since the last saved sizes, and label of the column the explorer is sorted by
 
 The colors of the usage column depend on the percentage:
 - `sidebar.colors.usage` → list of percentages and their color
