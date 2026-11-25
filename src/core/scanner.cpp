@@ -239,6 +239,23 @@ uint64_t Scanner::getSnapped(const fs::path& path) {
     return 0;
 }
 
+bool Scanner::isNew(const fs::path& path) {
+    if (this->running || !Config::get().ENABLE_FOLDER_SIZE_PERCENTAGES) return false;
+
+    const auto tree = currentTree();
+    uint32_t id = tree->find(path.native());
+
+    if (id == DirTree::NONE || tree->node(id).saved.load(std::memory_order_relaxed))
+        return false;
+
+    while ((id = tree->node(id).parent) != DirTree::NONE) {
+        if (tree->node(id).saved.load(std::memory_order_relaxed))
+            return true;
+    }
+
+    return false;
+}
+
 int64_t Scanner::getItems(const fs::path& path) {
     const auto tree = currentTree();
     uint32_t id = tree->find(path.native());

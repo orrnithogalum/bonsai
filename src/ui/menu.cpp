@@ -64,6 +64,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                     item.size = scanner->get(entry.path());
                     item.snapped_size = scanner->getSnapped(entry.path());
                     item.growth = growthPercentage(item);
+                    item.is_new = scanner->isNew(entry.path());
 
                     item.items = scanner->getItems(entry.path());
                     item.cells[AppData::COLUMN_CONTENTS] = item.items < 0 ? "" : std::to_string(item.items);
@@ -237,6 +238,9 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
                 break;
             case AppData::COLUMN_NAME:
                 cell = text(truncate(nameText(item, is_selected), width));
+                if (item.is_new && !is_selected) {
+                    cell |= color(config.highlightColor());
+                }
                 break;
             case AppData::COLUMN_GROWTH:
                 cell = hbox({filler(), text(truncate(item.cells[column], width))})

@@ -78,6 +78,12 @@ public:
     uint64_t get(const fs::path& path);
     uint64_t getSnapped(const fs::path& path);
 
+    /* isNew(path)
+    - Whether a directory was created since the last saved sizes: it isn't in them, but a directory above it is.
+    - Always false before the end of the scan, or if the sizes were saved from a directory that doesn't contain it.
+    */
+    bool isNew(const fs::path& path);
+
     // -1 if the directory wasn't listed: it's a link, it can't be read, it's skipped by the scan, etc.
     int64_t getItems(const fs::path& path);
 

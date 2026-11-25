@@ -46,6 +46,7 @@ public:
       path   → absolute filesystem path
       is_dir → whether entry is a directory (follows symlinks)
       is_symlink → whether entry itself is a symbolic link
+      is_new → whether it's a directory created since the last saved sizes
       usage → share of the current directory's size, from 0 to 1
       growth → size change in percent since the last saved sizes, 0 if there are none
       items → number of items in a directory and its sub-directories, -1 for files or if it's unknown
@@ -60,6 +61,7 @@ public:
 
         bool is_dir;
         bool is_symlink = false;
+        bool is_new = false;
         double usage = 0.0;
         double growth = 0.0;
         std::int64_t items = -1;
