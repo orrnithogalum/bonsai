@@ -8,17 +8,10 @@
 namespace {
 
 /* First line of the saved sizes
-- Older versions saved file lengths, without this line. Comparing them to disk usage would show
-  changes that never happened, so these files are ignored until new sizes are saved.
-- Can't be mistaken for a directory in these versions: their paths are absolute.
+- Files without it were saved by older versions, in another format and most of them with file lengths instead of
+  disk usage. They are ignored until new sizes are saved.
 */
 const std::string HEADER = "# bonsai disk usage tree";
-
-// Files with one path per line, saved before the tree. They are still loaded, and replaced the next time sizes are saved
-const std::string PATHS_HEADER = "# bonsai disk usage";
-
-// Second line of PATHS_HEADER files, missing from the ones that were saved without the directories of size 0
-const std::string PATHS_COMPLETE = "# all folders";
 
 // Names can contain line breaks, which would be read as other directories
 std::string escape(std::string_view name) {
@@ -101,46 +94,14 @@ void loadTree(std::istream& in, DirTree& tree) {
     }
 }
 
-void loadPaths(std::istream& in, DirTree& tree) {
-    bool complete = false;
-    std::string line;
-
-    while (std::getline(in, line)) {
-        if (line == PATHS_COMPLETE) {
-            complete = true;
-            continue;
-        }
-
-        const std::string_view text = line;
-        const size_t tab = text.rfind('\t');
-
-        uint64_t size;
-        if (tab != std::string_view::npos && parseNumber(text.substr(tab + 1), size))
-            setSaved(tree, tree.find(text.substr(0, tab)), size);
-    }
-
-    // Directories of size 0 were probably there already, but left out of the file
-    if (!complete) {
-        tree.forEach([](uint32_t, std::string_view, DirTree::Node& dir) {
-            if (dir.size.load(std::memory_order_relaxed) == 0)
-                dir.saved.store(true, std::memory_order_relaxed);
-        });
-    }
-}
-
 }
 
 void Snapshot::load(const std::filesystem::path& file, DirTree& tree) {
     std::ifstream in(file);
 
     std::string header;
-    if (!std::getline(in, header)) return;
-
-    if (header == HEADER) {
+    if (std::getline(in, header) && header == HEADER)
         loadTree(in, tree);
-    } else if (header == PATHS_HEADER) {
-        loadPaths(in, tree);
-    }
 }
 
 std::string Snapshot::save(const std::filesystem::path& file, const DirTree& tree) {

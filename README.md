@@ -123,7 +123,7 @@ usage = [
 ]
 ```
 
-Sizes saved by versions that measured the length of files are ignored: size changes are shown again once new sizes were saved.
+Sizes saved by older versions are ignored: size changes are shown again once new sizes were saved.
 
 ## Installation
 ### Arch Linux (AUR)
