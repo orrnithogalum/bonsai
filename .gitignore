@@ -8,9 +8,4 @@ build/
 # extra
 tests/
 gen/
-
-# local notes
-RELEASING.md
-
-# local scripts
-*.fish
+utilities/
