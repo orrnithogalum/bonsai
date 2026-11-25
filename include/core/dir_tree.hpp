@@ -72,14 +72,17 @@ public:
     void add(uint32_t dir, uint64_t bytes, uint64_t items);
     void subtract(uint32_t dir, uint64_t bytes, uint64_t items);
 
+    // Sub-directory of `dir` with this name, or NONE. It can be a removed one.
+    uint32_t child(uint32_t dir, std::string_view name) const;
+
     // Resolves an absolute path to its node, or NONE if it isn't a (known) directory under the root.
     uint32_t find(std::string_view path) const;
 
     // Writes the absolute path of `id` into `out`.
     void path(uint32_t id, std::string& out) const;
 
-    // Calls fn(path, node) for every directory, parents before children.
-    void forEach(const std::function<void(const std::string&, Node&)>& fn) const;
+    // Calls fn(depth, name, node) for every directory, parents before children. The root has depth 0 and its path as name.
+    void forEach(const std::function<void(uint32_t, std::string_view, Node&)>& fn) const;
 
     uint32_t count() const;
 

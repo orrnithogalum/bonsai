@@ -132,6 +132,27 @@ void DirTree::subtract(uint32_t dir, uint64_t bytes, uint64_t items) {
     }
 }
 
+uint32_t DirTree::child(uint32_t dir, std::string_view name) const {
+    const Block* block = node(dir).children.load(std::memory_order_acquire);
+    if (!block)
+        return NONE;
+
+    // Binary search in the sorted names of this directory
+    uint32_t low = 0;
+    uint32_t high = block->count();
+
+    while (low < high) {
+        const uint32_t mid = low + (high - low) / 2;
+
+        if (block->name(mid) < name)
+            low = mid + 1;
+        else
+            high = mid;
+    }
+
+    return low < block->count() && block->name(low) == name ? block->first + low : NONE;
+}
+
 uint32_t DirTree::find(std::string_view path) const {
     if (path.size() < root.size() || path.compare(0, root.size(), root) != 0)
         return NONE;
@@ -156,27 +177,9 @@ uint32_t DirTree::find(std::string_view path) const {
         const std::string_view name = path.substr(0, slash);
         path.remove_prefix(slash == std::string_view::npos ? path.size() : slash);
 
-        const Block* block = node(id).children.load(std::memory_order_acquire);
-        if (!block)
+        id = child(id, name);
+        if (id == NONE)
             return NONE;
-
-        // Binary search in the sorted names of this directory
-        uint32_t low = 0;
-        uint32_t high = block->count();
-
-        while (low < high) {
-            const uint32_t mid = low + (high - low) / 2;
-
-            if (block->name(mid) < name)
-                low = mid + 1;
-            else
-                high = mid;
-        }
-
-        if (low == block->count() || block->name(low) != name)
-            return NONE;
-
-        id = block->first + low;
     }
 }
 
@@ -207,17 +210,15 @@ void DirTree::path(uint32_t id, std::string& out) const {
     }
 }
 
-void DirTree::forEach(const std::function<void(const std::string&, Node&)>& fn) const {
+void DirTree::forEach(const std::function<void(uint32_t, std::string_view, Node&)>& fn) const {
     struct Frame {
         uint32_t id;
-        size_t path_length; // Length of the parent's path
+        uint32_t depth;
         std::string_view name;
     };
 
-    const std::string slash = "/";
-    std::string current = root;
     std::vector<Frame> stack;
-    stack.push_back({ROOT, root.size(), {}});
+    stack.push_back({ROOT, 0, root.empty() ? std::string_view("/") : std::string_view(root)});
 
     while (!stack.empty()) {
         const Frame frame = stack.back();
@@ -227,19 +228,13 @@ void DirTree::forEach(const std::function<void(const std::string&, Node&)>& fn) 
         if (dir.removed.load(std::memory_order_relaxed))
             continue;
 
-        current.resize(frame.path_length);
-        if (frame.id != ROOT) {
-            current += '/';
-            current += frame.name;
-        }
-
-        fn(current.empty() ? slash : current, dir);
+        fn(frame.depth, frame.name, dir);
 
         const Block* block = dir.children.load(std::memory_order_acquire);
         if (!block)
             continue;
 
         for (uint32_t i = block->count(); i-- > 0;)
-            stack.push_back({block->first + i, current.size(), block->name(i)});
+            stack.push_back({block->first + i, frame.depth + 1, block->name(i)});
     }
 }

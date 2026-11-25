@@ -140,7 +140,7 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
     }
 
     // The saved sizes are now the ones to compare to
-    tree->forEach([](const std::string&, DirTree::Node& dir) {
+    tree->forEach([](uint32_t, std::string_view, DirTree::Node& dir) {
         dir.snapped.store(dir.size.load(std::memory_order_relaxed), std::memory_order_relaxed);
         dir.saved.store(true, std::memory_order_relaxed);
     });
