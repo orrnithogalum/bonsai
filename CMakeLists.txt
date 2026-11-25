@@ -36,6 +36,7 @@ set(SRC
     src/core/deleter.cpp
     src/core/dir_tree.cpp
     src/core/scanner.cpp
+    src/core/snapshot.cpp
     src/core/walker.cpp
 
     src/ui/menu.cpp
