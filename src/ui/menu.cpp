@@ -138,13 +138,22 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
         - Done on the UI thread, as it's the one that uses the selection
         - Entries move when their size changes: the selection follows its entry, else another one would be selected
         - Not during the scan, where the selection stays on the largest entries as they are found
+        - Except for an entry that was asked for: it stays selected until the end of the scan, or until the user moves
         */
-        screen->Post(Closure([data, selected, follow = scan_listed, entries = std::move(new_entries), labels = std::move(new_labels), new_widths]() mutable {
+        screen->Post(Closure([data, selected, follow = scan_listed, scan_running, current_path, entries = std::move(new_entries), labels = std::move(new_labels), new_widths]() mutable {
             std::lock_guard<std::mutex> lock(data->menu_mutex);
 
             std::string selected_path;
             if (follow && *selected >= 0 && *selected < (int)data->menu_entries->size()) {
                 selected_path = (*data->menu_entries)[*selected].path;
+            }
+
+            const bool select = !data->path_to_select.empty() && fs::path(data->path_to_select).parent_path() == current_path;
+            if (select) {
+                selected_path = data->path_to_select;
+                if (!scan_running) {
+                    data->path_to_select.clear();
+                }
             }
 
             data->menu_entries->swap(entries);
@@ -157,6 +166,12 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
                     *data->selected = *selected;
                     break;
                 }
+            }
+
+            if (select) {
+                std::lock_guard<std::mutex> cv_lock(data->cv_mutex);
+                data->pie_sel_changed = true;
+                data->cv.notify_all();
             }
         }));
 
@@ -292,6 +307,7 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
     options.on_change = [data, selected]() {
         {
             std::lock_guard<std::mutex> lock(data->menu_mutex);
+            data->path_to_select.clear();
             if (*selected < 0 || *selected >= (int)data->menu_entries->size()) {
                 return;
             }

@@ -104,6 +104,7 @@ public:
 
         std::shared_ptr<std::string> path;
         std::shared_ptr<int> selected;
+        std::string path_to_select; // Entry to select once its folder is listed, empty if there is none
 
         std::mutex cv_mutex;
         std::condition_variable cv;
