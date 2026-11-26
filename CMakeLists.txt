@@ -37,6 +37,7 @@ set(SRC
     src/core/dir_tree.cpp
     src/core/fuzzy.cpp
     src/core/scanner.cpp
+    src/core/search.cpp
     src/core/snapshot.cpp
     src/core/walker.cpp
 
