@@ -48,6 +48,7 @@ public:
         std::atomic<bool> saved{false};           // Whether the previous run saved a size for it, even 0
         std::atomic<uint64_t> items{0};           // Files and directories below this directory, at any depth
         std::atomic<const Block*> children{nullptr}; // nullptr: not listed yet, or no sub-directories
+        std::atomic<const std::vector<char>*> files{nullptr}; // Names of everything that isn't a directory, each followed by a '\0'
         uint32_t parent = NONE;
         std::atomic<bool> listed{false};          // Stays false if it can't be read, or if the scan skips it
         std::atomic<bool> removed{false};
@@ -68,6 +69,9 @@ public:
     */
     const Block* attach(uint32_t dir, const std::vector<char>& names, uint32_t count);
 
+    // Records the names of the files of `dir`, '\0' separated. Called at most once per directory, by the thread that listed it.
+    void setFiles(uint32_t dir, const std::vector<char>& names);
+
     // Adds / removes `bytes` and `items` on `dir` and on every directory above it.
     void add(uint32_t dir, uint64_t bytes, uint64_t items);
     void subtract(uint32_t dir, uint64_t bytes, uint64_t items);
@@ -77,6 +81,9 @@ public:
 
     // Resolves an absolute path to its node, or NONE if it isn't a (known) directory under the root.
     uint32_t find(std::string_view path) const;
+
+    // Name of a directory. For the root, it's its whole path.
+    std::string_view name(uint32_t id) const;
 
     // Writes the absolute path of `id` into `out`.
     void path(uint32_t id, std::string& out) const;

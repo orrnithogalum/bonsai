@@ -52,6 +52,7 @@ private:
     struct Scratch {
         std::vector<char> entries;  // getdents64() output
         std::vector<char> names;    // Sub-directory names of the current directory
+        std::vector<char> files;    // Names of everything else in it
         std::vector<Task> stolen;
         std::string path;
     };
