@@ -38,6 +38,7 @@ set(SRC
     src/core/fuzzy.cpp
     src/core/scanner.cpp
     src/core/search.cpp
+    src/core/searcher.cpp
     src/core/snapshot.cpp
     src/core/walker.cpp
 
