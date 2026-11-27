@@ -1,4 +1,4 @@
-#include "../../include/ui/modal_confirm.hpp"
+#include "../../../include/ui/dialogs/confirm.hpp"
 
 #include <ftxui/component/event.hpp>
 

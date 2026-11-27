@@ -1,5 +1,5 @@
-#include "../include/ui/modal_confirm.hpp"
-#include "../include/ui/modal_error.hpp"
+#include "../include/ui/dialogs/confirm.hpp"
+#include "../include/ui/dialogs/error.hpp"
 #include "../include/config/config.hpp"
 #include "../include/config/watcher.hpp"
 #include "../include/core/app_data.hpp"

@@ -39,10 +39,11 @@ set(SRC
     src/core/snapshot.cpp
     src/core/walker.cpp
 
-    src/ui/modal_confirm.cpp
-    src/ui/modal_error.cpp
     src/ui/piechart.cpp
     src/ui/treemap.cpp
+
+    src/ui/dialogs/confirm.cpp
+    src/ui/dialogs/error.cpp
 
     src/ui/menu/menu.cpp
     src/ui/menu/columns.cpp
