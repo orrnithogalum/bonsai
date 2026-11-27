@@ -1,0 +1,250 @@
+#include "../../include/ui/search.hpp"
+
+#include "../../include/config/config.hpp"
+#include "../../include/ui/menu_columns.hpp"
+
+#include <ftxui/screen/color.hpp>
+#include <ftxui/screen/string.hpp>
+
+#include <algorithm>
+#include <vector>
+
+namespace {
+
+constexpr int PAGE = 10;
+constexpr int MIN_PATH_WIDTH = 6;
+
+// Keeps the end of a text, which is the useful part of a path or of what is being typed
+std::string truncateStart(const std::string& str, int width) {
+    const std::vector<std::string> glyphs = Utf8ToGlyphs(str);
+    if (static_cast<int>(glyphs.size()) <= width) {
+        return str;
+    }
+    if (width <= 3) {
+        return "";
+    }
+
+    size_t start = glyphs.size() - (width - 3);
+    // A wide character is followed by an empty glyph, don't keep only half of it
+    if (glyphs[start].empty()) {
+        start++;
+    }
+
+    std::string result = "...";
+    for (size_t i = start; i < glyphs.size(); i++) {
+        result += glyphs[i];
+    }
+    return result;
+}
+
+// Matched characters are in another color, or bold on the selected row where colors are hard to read
+Element matchedName(const std::string& name, const std::vector<size_t>& positions, int width, bool is_selected) {
+    const std::string shown = BonsaiMenuColumns::truncate(name, width);
+    const size_t kept = shown == name ? name.size() : shown.size() - std::min<size_t>(shown.size(), 3);
+
+    Elements parts;
+    std::string part;
+    bool part_matched = false;
+
+    const auto push = [&] {
+        if (part.empty()) return;
+        auto element = text(part);
+        if (part_matched) {
+            element |= is_selected ? bold : color(Config::highlightColor());
+        }
+        parts.push_back(element);
+        part.clear();
+    };
+
+    for (size_t at = 0; at < shown.size();) {
+        size_t end = at + 1;
+        while (end < shown.size() && (shown[end] & 0xC0) == 0x80) end++;
+
+        const bool matched = at < kept && std::find(positions.begin(), positions.end(), at) != positions.end();
+        if (matched != part_matched) {
+            push();
+            part_matched = matched;
+        }
+
+        part += shown.substr(at, end - at);
+        at = end;
+    }
+    push();
+
+    return hbox(std::move(parts));
+}
+
+}
+
+BonsaiSearch::BonsaiSearch(const fs::path& _root, std::function<void(const std::string&)> _on_query, std::function<void(const Search::Result&)> _on_open)
+    : root(_root.string()), on_query(std::move(_on_query)), on_open(std::move(_on_open)) {}
+
+void BonsaiSearch::open() {
+    opened = true;
+    setQuery("");
+}
+
+void BonsaiSearch::close() {
+    opened = false;
+    setQuery("");
+}
+
+bool BonsaiSearch::isOpen() const {
+    return opened;
+}
+
+const std::string& BonsaiSearch::currentQuery() const {
+    return query;
+}
+
+void BonsaiSearch::setQuery(const std::string& next) {
+    query = next;
+    open_first = false;
+
+    // Until the new results are there, the previous ones stay displayed: the list would blink at each key press
+    if (query.empty()) {
+        results = {};
+        selected = 0;
+    }
+
+    on_query(query);
+}
+
+void BonsaiSearch::setResults(Search::Results next) {
+    if (!opened || next.query != query) {
+        return;
+    }
+
+    // Same query searched again: the selection follows its result
+    std::string selected_path;
+    if (next.query == results.query && selected < static_cast<int>(results.entries.size())) {
+        selected_path = results.entries[selected].path;
+    }
+
+    results = std::move(next);
+
+    const auto found = std::find_if(results.entries.begin(), results.entries.end(), [&](const Search::Result& result) {
+        return selected > 0 && result.path == selected_path;
+    });
+    selected = found == results.entries.end() ? 0 : static_cast<int>(found - results.entries.begin());
+
+    if (open_first) {
+        openSelected();
+    }
+}
+
+void BonsaiSearch::move(int offset) {
+    selected = std::clamp(selected + offset, 0, std::max(0, static_cast<int>(results.entries.size()) - 1));
+}
+
+void BonsaiSearch::openSelected() {
+    if (results.query != query) {
+        open_first = true;
+        return;
+    }
+
+    open_first = false;
+    if (selected < static_cast<int>(results.entries.size())) {
+        const Search::Result result = results.entries[selected];
+        on_open(result);
+    }
+}
+
+bool BonsaiSearch::onEvent(const Event& event) {
+    if (event == Event::Escape || (event == Event::Backspace && query.empty())) {
+        close();
+    } else if (event == Event::Return) {
+        openSelected();
+    } else if (event == Event::ArrowUp) {
+        move(-1);
+    } else if (event == Event::ArrowDown) {
+        move(1);
+    } else if (event == Event::PageUp) {
+        move(-PAGE);
+    } else if (event == Event::PageDown) {
+        move(PAGE);
+    } else if (event == Event::Backspace) {
+        size_t end = query.size() - 1;
+        while (end > 0 && (query[end] & 0xC0) == 0x80) end--;
+        setQuery(query.substr(0, end));
+    } else if (event == Event::CtrlU) {
+        setQuery("");
+    } else if (event.is_character()) {
+        setQuery(query + event.character());
+    } else {
+        // The other keys must not reach the explorer, which is hidden: delete would remove its selected entry
+        return event != Event::Custom && event != Event::ArrowLeft && event != Event::ArrowRight;
+    }
+
+    return true;
+}
+
+Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int width) const {
+    AppData::BonsaiMenuEntry entry{0, 0, result.name, result.path, result.is_dir};
+    entry.is_symlink = result.is_symlink;
+
+    const std::string icon = " " + BonsaiMenuColumns::iconText(entry, is_selected) + " ";
+    const int name_width = std::max(0, width - string_width(icon) - 1);
+    const int path_width = name_width - string_width(result.name) - 2;
+
+    // Folder that contains it, from the scanned one
+    std::string folder = fs::path(result.path).parent_path().string();
+    if (folder.compare(0, root.size(), root) == 0) {
+        folder.erase(0, root.size());
+    }
+    if (!folder.empty() && folder.front() == '/') {
+        folder.erase(0, 1);
+    }
+
+    auto path = text(path_width >= MIN_PATH_WIDTH ? truncateStart(folder, path_width) : "");
+    auto line = hbox({
+        text(icon),
+        matchedName(result.name, result.positions, name_width, is_selected),
+        filler(),
+        is_selected ? path : path | color(Color::GrayDark),
+        text(" ")
+    });
+
+    return is_selected ? line | bgcolor(Color::White) | color(Color::Black) | focus
+                       : line | color(Color::White);
+}
+
+Element BonsaiSearch::render(int width) const {
+    // One cell is left empty before the separator, like in the explorer
+    width = std::max(0, width - 1);
+
+    std::string status = "Type a name or a path";
+    if (!query.empty()) {
+        if (results.query != query && results.entries.empty()) {
+            status = "Searching...";
+        } else if (results.count == 0) {
+            status = "No results";
+        } else {
+            status = std::to_string(results.count) + (results.count == 1 ? " result" : " results");
+        }
+    }
+
+    Elements rows;
+    for (size_t i = 0; i < results.entries.size(); i++) {
+        rows.push_back(row(results.entries[i], static_cast<int>(i) == selected, width));
+    }
+
+    return vbox({
+        text("  " + status) | bold,
+        separator(),
+        hbox({vbox(std::move(rows)) | yframe | flex, text(" ")}) | flex,
+        separator(),
+        hbox({
+            text("  / ") | color(Config::highlightColor()),
+            text(truncateStart(query, std::max(0, width - 6))),
+            text(" ") | inverted
+        })
+    });
+}
+
+Element BonsaiSearch::hint() {
+    return vbox({
+        separator(),
+        hbox({text("  Press "), text("/") | color(Config::highlightColor()), text(" to search")}) | color(Color::GrayDark)
+    });
+}

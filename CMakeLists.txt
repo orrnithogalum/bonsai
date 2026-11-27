@@ -48,6 +48,7 @@ set(SRC
     src/ui/modal_confirm.cpp
     src/ui/modal_error.cpp
     src/ui/piechart.cpp
+    src/ui/search.cpp
     src/ui/treemap.cpp
 )
 
