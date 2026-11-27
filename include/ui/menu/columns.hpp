@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include "../../include/config/config.hpp"
-#include "../../include/core/app_data.hpp"
+#include "../../config/config.hpp"
+#include "../../core/app_data.hpp"
 
 #include <ftxui/dom/elements.hpp>
 

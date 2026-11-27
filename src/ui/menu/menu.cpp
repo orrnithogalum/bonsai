@@ -1,10 +1,10 @@
-#include "../../include/ui/menu.hpp"
-#include "../../include/ui/menu_columns.hpp"
-#include "../../include/ui/menu_sorting.hpp"
+#include "../../../include/ui/menu/menu.hpp"
+#include "../../../include/ui/menu/columns.hpp"
+#include "../../../include/ui/menu/sorting.hpp"
 
-#include "../../include/config/config.hpp"
-#include "../../include/utils/disk_usage.hpp"
-#include "../../include/utils/format.hpp"
+#include "../../../include/config/config.hpp"
+#include "../../../include/utils/disk_usage.hpp"
+#include "../../../include/utils/format.hpp"
 
 #include <ftxui/dom/elements.hpp>
 #include <ftxui/screen/terminal.hpp>

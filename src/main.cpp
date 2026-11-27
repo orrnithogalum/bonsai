@@ -7,8 +7,8 @@
 #include "../include/core/scanner.hpp"
 #include "../include/ui/piechart.hpp"
 #include "../include/ui/treemap.hpp"
-#include "../include/ui/menu.hpp"
-#include "../include/ui/menu_columns.hpp"
+#include "../include/ui/menu/menu.hpp"
+#include "../include/ui/menu/columns.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
