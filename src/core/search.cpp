@@ -88,8 +88,11 @@ int scoreFolders(const DirTree& tree, uint32_t dir, const std::vector<std::strin
     for (uint32_t id = dir; id != DirTree::ROOT && left > 0; id = tree.node(id).parent)
         compare(tree.name(id));
 
-    for (size_t i = root_folders.size(); i-- > 0 && left > 0;)
-        compare(root_folders[i]);
+    // Every result is inside of these ones: they only have to match when a whole path is typed
+    for (size_t i = root_folders.size(); i-- > 0 && left > 0;) {
+        if (root_folders[i].compare(0, folders[left - 1].size(), folders[left - 1]) == 0)
+            compare(root_folders[i]);
+    }
 
     return left == 0 ? total : Fuzzy::NO_MATCH;
 }
@@ -131,12 +134,13 @@ void Search::listDirs(const std::shared_ptr<DirTree>& tree, bool growing) {
 Search::Results Search::run(const std::shared_ptr<DirTree>& tree, bool growing, const std::string& text, const std::function<bool()>& cancelled) {
     Results results;
     results.query = text;
+    results.growing = growing;
 
     const Query query = parse(text);
     if (query.folders.empty() && query.words.empty()) return results;
 
     listDirs(tree, growing);
-    const std::vector<std::string> root_folders = split(std::string(tree->name(DirTree::ROOT)), '/');
+    const std::vector<std::string> root_folders = split(Fuzzy::toLower(tree->name(DirTree::ROOT)), '/');
 
     std::atomic<size_t> next{0};
     std::mutex mutex;

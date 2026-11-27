@@ -218,7 +218,7 @@ Element BonsaiSearch::render(int width) const {
         if (results.query != query && results.entries.empty()) {
             status = "Searching...";
         } else if (results.count == 0) {
-            status = "No results";
+            status = results.growing ? "No results yet, still scanning..." : "No results";
         } else {
             status = std::to_string(results.count) + (results.count == 1 ? " result" : " results");
         }

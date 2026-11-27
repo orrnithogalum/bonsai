@@ -33,6 +33,7 @@ public:
         std::string query;
         std::vector<Result> entries; // Best ones first
         size_t count = 0;            // All the matches, there can be more than in `entries`
+        bool growing = false;        // Whether the scan is still running, and could find more
     };
 
     static constexpr size_t MAX_RESULTS = 200;
