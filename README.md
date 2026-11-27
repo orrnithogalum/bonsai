@@ -23,6 +23,7 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
 - Pie chart highlighting when hovering over folders or files 
 - Asynchronous UI rendering
 - User customization via configuration file
+- Fast fuzzy search of files and folders, by name or by path
 - Ability to remove files / folders in the background, with sizes updated in real time
 
 > [!TIP]
@@ -33,7 +34,6 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
 
 ## Planned Features
 
-- Ability to search for folders
 - Translations?
 - Windows port?
 
@@ -67,6 +67,12 @@ bonsai --version   # print the version
 - `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
 - `1` to `6` → show or hide a column of the explorer, the number is in its label
 - `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. The label of the sorted column is colored
+- `/` → search files and folders by name or by path, results are updated at each key press:
+  - `bon tui` → names that contain each word, letters don't have to be next to each other
+  - `src/main` → same, inside of matching folders. Whole paths work too: `~/Documents/`
+  - `UP / DOWN` arrows → select a result
+  - `RETURN` → open the selected folder, or the folder of the selected file
+  - `ESCAPE` → close the search
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 - `SHIFT + S` → save the current sizes without confirmation
