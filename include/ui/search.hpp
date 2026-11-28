@@ -34,7 +34,7 @@ public:
     // Returns false if the event can be used by something else than the explorer
     bool onEvent(const Event& event);
 
-    Element render(int width) const;
+    Element render(int width, int height) const;
 
     // Displayed below the explorer when the search is closed
     static Element hint();

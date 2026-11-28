@@ -12,6 +12,7 @@
 namespace {
 
 constexpr int PAGE = 10;
+constexpr int OTHER_ROWS = 4; // Status, search bar and separators
 constexpr int MIN_PATH_WIDTH = 6;
 
 // Keeps the end of a text, which is the useful part of a path or of what is being typed
@@ -205,11 +206,11 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
         text(" ")
     });
 
-    return is_selected ? line | bgcolor(Color::White) | color(Color::Black) | focus
+    return is_selected ? line | bgcolor(Color::White) | color(Color::Black)
                        : line | color(Color::White);
 }
 
-Element BonsaiSearch::render(int width) const {
+Element BonsaiSearch::render(int width, int height) const {
     // One cell is left empty before the separator, like in the explorer
     width = std::max(0, width - 1);
 
@@ -224,20 +225,27 @@ Element BonsaiSearch::render(int width) const {
         }
     }
 
+    /* Only the results on screen are displayed, around the selected one
+    - Not done with a frame: it needs the selected result to have the focus, but it's the search bar that has it to display the cursor
+    */
+    const int count = static_cast<int>(results.entries.size());
+    const int visible = std::max(1, height - OTHER_ROWS);
+    const int first = std::clamp(selected - visible / 2, 0, std::max(0, count - visible));
+
     Elements rows;
-    for (size_t i = 0; i < results.entries.size(); i++) {
-        rows.push_back(row(results.entries[i], static_cast<int>(i) == selected, width));
+    for (int i = first; i < std::min(first + visible, count); i++) {
+        rows.push_back(row(results.entries[i], i == selected, width));
     }
 
     return vbox({
         text("  " + status) | bold,
         separator(),
-        hbox({vbox(std::move(rows)) | yframe | flex, text(" ")}) | flex,
+        hbox({vbox(std::move(rows)) | flex, text(" ")}) | flex,
         separator(),
         hbox({
             text("  / ") | color(Config::highlightColor()),
             text(truncateStart(query, std::max(0, width - 6))),
-            text(" ") | inverted
+            text(" ") | focusCursorBarBlinking
         })
     });
 }

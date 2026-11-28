@@ -15,6 +15,7 @@
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/event.hpp>
+#include <ftxui/screen/terminal.hpp>
 #include <filesystem>
 
 #include <atomic>
@@ -456,7 +457,7 @@ int main(int argc, char* argv[]) {
             text(search.isOpen() ? "Search" : "Explorer") | center | bold,
             text(" "),
             text(" "),
-            search.isOpen() ? search.render(config.SIDEBAR_WIDTH) | flex : menu_component->Render() | flex,
+            search.isOpen() ? search.render(config.SIDEBAR_WIDTH, Terminal::Size().dimy - 4) | flex : menu_component->Render() | flex,
             search.isOpen() ? emptyElement() : BonsaiSearch::hint()
         });
     });
