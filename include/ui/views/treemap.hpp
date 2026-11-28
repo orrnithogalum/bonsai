@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include "../../include/core/app_data.hpp"
-#include "../../include/core/deleter.hpp"
-#include "../../include/core/scanner.hpp"
+#include "../../core/app_data.hpp"
+#include "../../core/deleter.hpp"
+#include "../../core/scanner.hpp"
 
 #include <ftxui/component/component.hpp>
 #include <ftxui/dom/canvas.hpp>

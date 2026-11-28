@@ -5,8 +5,8 @@
 #include "../include/core/app_data.hpp"
 #include "../include/core/deleter.hpp"
 #include "../include/core/scanner.hpp"
-#include "../include/ui/piechart.hpp"
-#include "../include/ui/treemap.hpp"
+#include "../include/ui/views/piechart.hpp"
+#include "../include/ui/views/treemap.hpp"
 #include "../include/ui/menu/menu.hpp"
 #include "../include/ui/menu/columns.hpp"
 
