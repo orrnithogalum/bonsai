@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "../../include/core/search.hpp"
+#include "../core/search/search.hpp"
 
 #include <ftxui/component/event.hpp>
 #include <ftxui/dom/elements.hpp>

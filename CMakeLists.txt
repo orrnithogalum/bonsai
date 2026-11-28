@@ -33,15 +33,16 @@ set(SRC
     src/config/legacy.cpp
 
     src/core/app_data.cpp
-    src/core/fuzzy.cpp
     src/core/scanner.cpp
-    src/core/search.cpp
-    src/core/searcher.cpp
     src/core/walker.cpp
+
+    src/core/search/fuzzy.cpp
+    src/core/search/search.cpp
 
     src/core/storage/dir_tree.cpp
     src/core/storage/snapshot.cpp
 
+    src/core/tasks/searcher.cpp
     src/core/tasks/deleter.cpp
 
     src/ui/search.cpp

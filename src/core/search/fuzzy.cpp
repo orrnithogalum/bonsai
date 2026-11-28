@@ -1,4 +1,4 @@
-#include "../../include/core/fuzzy.hpp"
+#include "../../../include/core/search/fuzzy.hpp"
 
 #include <algorithm>
 

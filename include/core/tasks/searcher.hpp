@@ -8,8 +8,8 @@ Explanation:
 
 #pragma once
 
-#include "scanner.hpp"
-#include "search.hpp"
+#include "../scanner.hpp"
+#include "../search/search.hpp"
 
 #include <atomic>
 #include <condition_variable>

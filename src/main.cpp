@@ -5,7 +5,7 @@
 #include "../include/core/app_data.hpp"
 #include "../include/core/tasks/deleter.hpp"
 #include "../include/core/scanner.hpp"
-#include "../include/core/searcher.hpp"
+#include "../include/core/tasks/searcher.hpp"
 #include "../include/ui/search.hpp"
 #include "../include/ui/views/piechart.hpp"
 #include "../include/ui/views/treemap.hpp"

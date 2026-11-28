@@ -1,6 +1,6 @@
-#include "../../include/core/search.hpp"
+#include "../../../include/core/search/search.hpp"
 
-#include "../../include/core/fuzzy.hpp"
+#include "../../../include/core/search/fuzzy.hpp"
 
 #include <algorithm>
 #include <atomic>
