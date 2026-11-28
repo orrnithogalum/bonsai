@@ -1,8 +1,8 @@
-#include "../../include/ui/piechart.hpp"
+#include "../../../include/ui/views/piechart.hpp"
 
-#include "../../include/config/config.hpp"
-#include "../../include/utils/disk_usage.hpp"
-#include "../../include/utils/format.hpp"
+#include "../../../include/config/config.hpp"
+#include "../../../include/utils/disk_usage.hpp"
+#include "../../../include/utils/format.hpp"
 
 #include <filesystem>
 #include <algorithm>

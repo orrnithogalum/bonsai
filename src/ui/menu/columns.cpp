@@ -1,7 +1,7 @@
-#include "../../include/ui/menu_columns.hpp"
+#include "../../../include/ui/menu/columns.hpp"
 
-#include "../../include/config/config.hpp"
-#include "../../include/utils/format.hpp"
+#include "../../../include/config/config.hpp"
+#include "../../../include/utils/format.hpp"
 
 #include <ftxui/screen/color.hpp>
 #include <ftxui/screen/string.hpp>

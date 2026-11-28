@@ -1,4 +1,4 @@
-#include "../../include/ui/modal_error.hpp"
+#include "../../../include/ui/dialogs/error.hpp"
 
 #include <ftxui/component/event.hpp>
 

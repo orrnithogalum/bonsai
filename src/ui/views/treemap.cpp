@@ -1,6 +1,6 @@
-#include "../../include/ui/treemap.hpp"
+#include "../../../include/ui/views/treemap.hpp"
 
-#include "../../include/utils/format.hpp"
+#include "../../../include/utils/format.hpp"
 
 #include <ftxui/screen/string.hpp>
 

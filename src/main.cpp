@@ -1,16 +1,16 @@
-#include "../include/ui/modal_confirm.hpp"
-#include "../include/ui/modal_error.hpp"
+#include "../include/ui/dialogs/confirm.hpp"
+#include "../include/ui/dialogs/error.hpp"
 #include "../include/config/config.hpp"
 #include "../include/config/watcher.hpp"
 #include "../include/core/app_data.hpp"
-#include "../include/core/deleter.hpp"
+#include "../include/core/tasks/deleter.hpp"
 #include "../include/core/scanner.hpp"
 #include "../include/core/searcher.hpp"
-#include "../include/ui/piechart.hpp"
 #include "../include/ui/search.hpp"
-#include "../include/ui/treemap.hpp"
-#include "../include/ui/menu.hpp"
-#include "../include/ui/menu_columns.hpp"
+#include "../include/ui/views/piechart.hpp"
+#include "../include/ui/views/treemap.hpp"
+#include "../include/ui/menu/menu.hpp"
+#include "../include/ui/menu/columns.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>

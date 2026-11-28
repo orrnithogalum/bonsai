@@ -33,23 +33,28 @@ set(SRC
     src/config/legacy.cpp
 
     src/core/app_data.cpp
-    src/core/deleter.cpp
-    src/core/dir_tree.cpp
     src/core/fuzzy.cpp
     src/core/scanner.cpp
     src/core/search.cpp
     src/core/searcher.cpp
-    src/core/snapshot.cpp
     src/core/walker.cpp
 
-    src/ui/menu.cpp
-    src/ui/menu_columns.cpp
-    src/ui/menu_sorting.cpp
-    src/ui/modal_confirm.cpp
-    src/ui/modal_error.cpp
-    src/ui/piechart.cpp
+    src/core/storage/dir_tree.cpp
+    src/core/storage/snapshot.cpp
+
+    src/core/tasks/deleter.cpp
+
     src/ui/search.cpp
-    src/ui/treemap.cpp
+
+    src/ui/dialogs/confirm.cpp
+    src/ui/dialogs/error.cpp
+
+    src/ui/menu/menu.cpp
+    src/ui/menu/columns.cpp
+    src/ui/menu/sorting.cpp
+
+    src/ui/views/piechart.cpp
+    src/ui/views/treemap.cpp
 )
 
 # Embed default config, byte for byte
