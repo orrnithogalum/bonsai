@@ -33,11 +33,13 @@ set(SRC
     src/config/legacy.cpp
 
     src/core/app_data.cpp
-    src/core/deleter.cpp
-    src/core/dir_tree.cpp
     src/core/scanner.cpp
-    src/core/snapshot.cpp
     src/core/walker.cpp
+
+    src/core/storage/dir_tree.cpp
+    src/core/storage/snapshot.cpp
+
+    src/core/tasks/deleter.cpp
 
     src/ui/dialogs/confirm.cpp
     src/ui/dialogs/error.cpp

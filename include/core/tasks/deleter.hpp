@@ -8,7 +8,7 @@ Explanation:
 
 #pragma once
 
-#include "scanner.hpp"
+#include "../scanner.hpp"
 
 #include <atomic>
 #include <condition_variable>

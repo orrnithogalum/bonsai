@@ -1,7 +1,7 @@
 #include "../../include/core/scanner.hpp"
 
 #include "../../include/config/config.hpp"
-#include "../../include/core/snapshot.hpp"
+#include "../../include/core/storage/snapshot.hpp"
 #include "../../include/core/walker.hpp"
 #include "../../include/utils/disk_usage.hpp"
 

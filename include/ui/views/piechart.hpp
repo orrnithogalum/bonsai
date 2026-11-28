@@ -28,7 +28,7 @@ Note that directory sizes aren't computed (scanner's job)
 # pragma once
 
 #include "../../core/app_data.hpp"
-#include "../../core/deleter.hpp"
+#include "../../core/tasks/deleter.hpp"
 #include "../../core/scanner.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
