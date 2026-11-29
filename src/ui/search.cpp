@@ -232,12 +232,12 @@ Element BonsaiSearch::render(int width, int height) const {
     // One cell is left empty before the separator, like in the explorer
     width = std::max(0, width - 1);
 
-    std::string status = "Type a name or a path";
+    std::string status = "0 results";
     if (!query.empty()) {
         if (results.query != query && results.entries.empty()) {
             status = "Searching...";
-        } else if (results.count == 0) {
-            status = results.growing ? "No results yet, still scanning..." : "No results";
+        } else if (results.count == 0 && results.growing) {
+            status = "0 results, still scanning...";
         } else {
             status = std::to_string(results.count) + (results.count == 1 ? " result" : " results");
         }
@@ -256,7 +256,7 @@ Element BonsaiSearch::render(int width, int height) const {
     }
 
     return vbox({
-        text("  " + status) | bold,
+        text(status) | bold,
         separator(),
         hbox({vbox(std::move(rows)) | flex, text(" ")}) | flex,
         text(""),
