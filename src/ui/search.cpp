@@ -232,15 +232,15 @@ Element BonsaiSearch::render(int width, int height) const {
     // One cell is left empty before the separator, like in the explorer
     width = std::max(0, width - 1);
 
-    std::string status = "0 results";
-    if (!query.empty()) {
-        if (results.query != query && results.entries.empty()) {
-            status = "Searching...";
-        } else if (results.count == 0 && results.growing) {
-            status = "0 results, still scanning...";
-        } else {
-            status = std::to_string(results.count) + (results.count == 1 ? " result" : " results");
-        }
+    Element status;
+    if (results.query != query && results.entries.empty() && !query.empty()) {
+        status = text("Searching...");
+    } else {
+        const std::string label = results.count == 1 ? " result" : " results";
+        status = hbox({
+            text(std::to_string(results.count)) | color(Config::highlightColor()),
+            text(label + (results.count == 0 && results.growing ? ", still scanning..." : ""))
+        });
     }
 
     /* Only the results on screen are displayed, around the selected one
@@ -256,7 +256,7 @@ Element BonsaiSearch::render(int width, int height) const {
     }
 
     return vbox({
-        text(status) | bold,
+        status | bold,
         separator(),
         hbox({vbox(std::move(rows)) | flex, text(" ")}) | flex,
         text(""),
