@@ -14,7 +14,7 @@ namespace {
 constexpr int PAGE = 10;
 constexpr int OTHER_ROWS = 4; // Status, separator, empty line and search bar
 
-const std::string ICON = " ";
+const std::string ICON = "  ";
 const std::string PLACEHOLDER = "Search files and folders";
 constexpr int MIN_PATH_WIDTH = 6;
 
