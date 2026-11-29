@@ -43,6 +43,7 @@ private:
     void setQuery(const std::string& next);
     void move(int offset);
     void openSelected();
+    Element input(int width) const;
     Element row(const Search::Result& result, bool is_selected, int width) const;
 
     std::string root;

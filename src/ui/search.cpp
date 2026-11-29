@@ -12,7 +12,10 @@
 namespace {
 
 constexpr int PAGE = 10;
-constexpr int OTHER_ROWS = 4; // Status, search bar and separators
+constexpr int OTHER_ROWS = 4; // Status, separator, empty line and search bar
+
+const std::string ICON = " ";
+const std::string PLACEHOLDER = "Search files and folders";
 constexpr int MIN_PATH_WIDTH = 6;
 
 // Keeps the end of a text, which is the useful part of a path or of what is being typed
@@ -210,6 +213,21 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
                        : line | color(Color::White);
 }
 
+Element BonsaiSearch::input(int width) const {
+    // The cursor is displayed before the cell that has it
+    if (query.empty()) {
+        return hbox({
+            text(PLACEHOLDER.substr(0, 1)) | focusCursorBarBlinking,
+            text(BonsaiMenuColumns::truncate(PLACEHOLDER.substr(1), std::max(0, width - 1)))
+        }) | color(Color::GrayDark);
+    }
+
+    return hbox({
+        text(truncateStart(query, std::max(0, width - 1))),
+        text(" ") | focusCursorBarBlinking
+    });
+}
+
 Element BonsaiSearch::render(int width, int height) const {
     // One cell is left empty before the separator, like in the explorer
     width = std::max(0, width - 1);
@@ -241,12 +259,8 @@ Element BonsaiSearch::render(int width, int height) const {
         text("  " + status) | bold,
         separator(),
         hbox({vbox(std::move(rows)) | flex, text(" ")}) | flex,
-        separator(),
-        hbox({
-            text("  / ") | color(Config::highlightColor()),
-            text(truncateStart(query, std::max(0, width - 6))),
-            text(" ") | focusCursorBarBlinking
-        })
+        text(""),
+        hbox({text(ICON) | color(Color::Default), input(std::max(0, width - string_width(ICON)))})
     });
 }
 
