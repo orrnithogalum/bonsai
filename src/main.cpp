@@ -449,20 +449,43 @@ int main(int argc, char* argv[]) {
         return show_treemap ? treemap_component->Render() : pie_component->Render();
     });
 
+    auto search_view = [&](int width) {
+        return vbox({
+            text(" "),
+            text("Search") | center | bold,
+            text(" "),
+            text(" "),
+            search.render(width, Terminal::Size().dimy - 4) | flex
+        });
+    };
+
     auto left = Renderer(menu_container, [&] {
+        if(search.isOpen()) {
+            return search_view(config.SIDEBAR_WIDTH);
+        }
+
         std::lock_guard<std::mutex> lock_m(data->menu_mutex);
 
         return vbox({
             text(" "),
-            text(search.isOpen() ? "Search" : "Explorer") | center | bold,
+            text("Explorer") | center | bold,
             text(" "),
             text(" "),
-            search.isOpen() ? search.render(config.SIDEBAR_WIDTH, Terminal::Size().dimy - 4) | flex : menu_component->Render() | flex,
-            search.isOpen() ? emptyElement() : BonsaiSearch::hint()
+            menu_component->Render() | flex,
+            BonsaiSearch::hint()
         });
     });
 
-    auto window = ResizableSplitLeft(left, chart_component, &config.SIDEBAR_WIDTH);
+    auto split = ResizableSplitLeft(left, chart_component, &config.SIDEBAR_WIDTH);
+
+    // The search takes the place of the chart too, unless it's disabled in the config
+    auto fullscreen_search = [&] {
+        return search.isOpen() && config.SEARCH_FULLSCREEN;
+    };
+
+    auto window = Renderer(split, [&, split] {
+        return fullscreen_search() ? search_view(Terminal::Size().dimx) : split->Render();
+    });
 
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
@@ -484,8 +507,11 @@ int main(int argc, char* argv[]) {
         if(search.isOpen() && !modal_open && event != Event::CtrlC) {
             if(event.is_mouse()) {
                 // The explorer is still there, but hidden
-                if(event.mouse().x < config.SIDEBAR_WIDTH) return true;
+                if(fullscreen_search() || event.mouse().x < config.SIDEBAR_WIDTH) return true;
             } else if(search.onEvent(event)) {
+                return true;
+            } else if(fullscreen_search() && (event == Event::ArrowLeft || event == Event::ArrowRight)) {
+                // No sidebar to resize
                 return true;
             }
         }
