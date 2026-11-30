@@ -114,6 +114,8 @@ These colors can be changed in `[sidebar.colors]`:
 - `column_key` → number that shows or hides the column
 - `highlight` → folders created since the last saved sizes, and label of the column the explorer is sorted by
 
+The search takes the whole window. Set `search.fullscreen` to `false` to search in the sidebar, next to the chart.
+
 The colors of the usage column depend on the percentage:
 - `sidebar.colors.usage` → list of percentages and their color
 - `sidebar.colors.usage_gradient` → blend the colors. Set it to `false` to use each color as is, from its percentage to the next one
