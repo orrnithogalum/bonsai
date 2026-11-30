@@ -25,6 +25,7 @@ Note that directory sizes aren't computed (scanner's job)
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
+#include <array>
 #include <filesystem>
 
 using namespace ftxui;
@@ -35,5 +36,9 @@ class BonsaiMenu {
 public:
     // `sidebar_width` is read on every render, so it must outlive the component
     static Component menu(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, const int* sidebar_width, const fs::path& default_path, MenuOption options);
+
+    // Width of the columns on screen, 0 for the ones that aren't displayed
+    static std::array<int, AppData::COLUMN_COUNT> displayedWidths(const AppData::BonsaiData& data, int sidebar_width);
+
     static void worker(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, Scanner* scanner, const fs::path& default_path);
 };

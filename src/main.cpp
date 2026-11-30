@@ -9,6 +9,7 @@
 #include "../include/ui/views/treemap.hpp"
 #include "../include/ui/menu/menu.hpp"
 #include "../include/ui/menu/columns.hpp"
+#include "../include/ui/menu/sorting.hpp"
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
@@ -471,9 +472,9 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        // Switch to the next order of the explorer
+        // Switch to the next order of the explorer, among the displayed columns
         if((event == Event::Character('o') || event == Event::Character('O')) && !modal_open) {
-            config.SIDEBAR_SORT = static_cast<AppData::BonsaiMenuSort>((config.SIDEBAR_SORT + 1) % AppData::SORT_COUNT);
+            config.SIDEBAR_SORT = BonsaiMenuSorting::next(config.SIDEBAR_SORT, BonsaiMenu::displayedWidths(*data, config.SIDEBAR_WIDTH));
             config.publish();
             save_setting([&] { config.saveSort(); });
 

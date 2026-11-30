@@ -187,6 +187,11 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
     }
 }
 
+std::array<int, AppData::COLUMN_COUNT> BonsaiMenu::displayedWidths(const AppData::BonsaiData& data, int sidebar_width) {
+    // One cell is left empty between the explorer and the separator
+    return columnWidths(data.menu_widths, std::min(sidebar_width, Terminal::Size().dimx) - 1);
+}
+
 Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::BonsaiData> data, int* selected, const int* sidebar_width, const fs::path& default_path, MenuOption options) {
 
     // Selected or unselected colors
@@ -330,15 +335,12 @@ Component BonsaiMenu::menu(ScreenInteractive* screen, std::shared_ptr<AppData::B
 
     // Same menus, the layout is just updated before each frame is built
     return Renderer(columns, [data, columns, focused, sidebar_width, layout] {
-        const auto terminal = Terminal::Size();
-        layout->terminal_rows = terminal.dimy;
-
-        // One cell is left empty between the explorer and the separator
-        layout->widths = columnWidths(data->menu_widths, std::min(*sidebar_width, terminal.dimx) - 1);
+        layout->terminal_rows = Terminal::Size().dimy;
+        layout->widths = displayedWidths(*data, *sidebar_width);
 
         // Only the menus scroll, the labels stay in place
         return vbox({
-            columnLabels(layout->widths, BonsaiMenuSorting::column(Config::get().SIDEBAR_SORT)),
+            columnLabels(layout->widths, BonsaiMenuSorting::column(Config::get().SIDEBAR_SORT, layout->widths)),
             separator(),
             hbox({
                 columns->Render() | frame | flex,

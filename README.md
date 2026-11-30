@@ -66,7 +66,7 @@ bonsai --version   # print the version
 - `SHIFT + SUPPR` → delete the selected file / folder without confirmation
 - `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
 - `1` to `6` → show or hide a column of the explorer, the number is in its label
-- `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. The label of the sorted column is colored
+- `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. Columns that aren't displayed are skipped, and the label of the sorted column is colored
 - `T` → switch between the rings and the treemap
 - `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
 - `SHIFT + S` → save the current sizes without confirmation
