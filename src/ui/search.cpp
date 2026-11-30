@@ -265,5 +265,10 @@ Element BonsaiSearch::render(int width, int height) const {
 }
 
 Element BonsaiSearch::hint() {
-    return hbox({text("Press "), text("/") | color(Config::highlightColor()), text(" to search")}) | color(Color::GrayDark);
+    return hbox({
+        text(ICON) | color(Color::Default),
+        text("Press ") | color(Color::GrayDark),
+        text("/") | color(Config::highlightColor()),
+        text(" to search") | color(Color::GrayDark)
+    });
 }
