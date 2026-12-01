@@ -15,9 +15,10 @@ namespace {
 constexpr int PAGE = 10;
 constexpr int OTHER_ROWS = 4; // Status, separator, empty line and search bar
 
+const std::string SIZE_LABEL = "Size";
 const std::string ICON = "  ";
 constexpr int MIN_PATH_WIDTH = 6;
-constexpr int MIN_NAME_WIDTH = 10; // The sizes are hidden if they leave less than this
+constexpr int MIN_NAME_WIDTH = 14; // With its icon, the sizes are hidden if they leave less than this
 
 // Keeps the end of a text, which is the useful part of a path or of what is being typed
 std::string truncateStart(const std::string& str, int width) {
@@ -189,13 +190,7 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
     entry.is_symlink = result.is_symlink;
 
     const std::string icon = " " + BonsaiMenuColumns::iconText(entry, is_selected) + " ";
-    int name_width = std::max(0, width - string_width(icon) - 1);
-
-    const bool show_size = name_width - size_width - 2 >= MIN_NAME_WIDTH;
-    if (show_size) {
-        name_width -= size_width + 2;
-    }
-
+    const int name_width = std::max(0, width - string_width(icon) - 1 - size_width);
     const int path_width = name_width - string_width(result.name) - 2;
 
     // Folder that contains it, from the scanned one
@@ -209,7 +204,7 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
 
     auto details = hbox({
         text(path_width >= MIN_PATH_WIDTH ? truncateStart(folder, path_width) : ""),
-        show_size ? hbox({filler(), text(FormatUtils::toReadableShort(result.size))}) | size(WIDTH, EQUAL, size_width + 2) : emptyElement()
+        hbox({filler(), text(FormatUtils::toReadableShort(result.size))}) | size(WIDTH, EQUAL, size_width)
     });
     auto line = hbox({
         text(icon),
@@ -253,10 +248,15 @@ Element BonsaiSearch::render(int width, int height) const {
     const int visible = std::max(1, height - OTHER_ROWS);
     const int first = std::clamp(selected - visible / 2, 0, std::max(0, count - visible));
 
-    // Of all the results: the column doesn't move while scrolling
-    int size_width = 0;
+    // Widest size of all the results, so that the column doesn't move while scrolling, and the spacing before it
+    int size_width = string_width(SIZE_LABEL);
     for (const auto& result : results.entries) {
         size_width = std::max(size_width, string_width(FormatUtils::toReadableShort(result.size)));
+    }
+    size_width += 2;
+
+    if (results.entries.empty() || width - size_width < MIN_NAME_WIDTH) {
+        size_width = 0;
     }
 
     Elements rows;
@@ -265,7 +265,7 @@ Element BonsaiSearch::render(int width, int height) const {
     }
 
     return vbox({
-        status | bold,
+        hbox({status, filler(), text(size_width > 0 ? SIZE_LABEL + "  " : "")}) | bold, // Aligned with the sizes
         separator(),
         hbox({vbox(std::move(rows)) | flex, text(" ")}) | flex,
         text(""),
