@@ -2,6 +2,7 @@
 
 #include "../../include/config/config.hpp"
 #include "../../include/ui/menu/columns.hpp"
+#include "../../include/utils/format.hpp"
 
 #include <ftxui/screen/color.hpp>
 #include <ftxui/screen/string.hpp>
@@ -16,6 +17,7 @@ constexpr int OTHER_ROWS = 4; // Status, separator, empty line and search bar
 
 const std::string ICON = "  ";
 constexpr int MIN_PATH_WIDTH = 6;
+constexpr int MIN_NAME_WIDTH = 10; // The sizes are hidden if they leave less than this
 
 // Keeps the end of a text, which is the useful part of a path or of what is being typed
 std::string truncateStart(const std::string& str, int width) {
@@ -182,12 +184,18 @@ bool BonsaiSearch::onEvent(const Event& event) {
     return true;
 }
 
-Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int width) const {
+Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int width, int size_width) const {
     AppData::BonsaiMenuEntry entry{0, 0, result.name, result.path, result.is_dir};
     entry.is_symlink = result.is_symlink;
 
     const std::string icon = " " + BonsaiMenuColumns::iconText(entry, is_selected) + " ";
-    const int name_width = std::max(0, width - string_width(icon) - 1);
+    int name_width = std::max(0, width - string_width(icon) - 1);
+
+    const bool show_size = name_width - size_width - 2 >= MIN_NAME_WIDTH;
+    if (show_size) {
+        name_width -= size_width + 2;
+    }
+
     const int path_width = name_width - string_width(result.name) - 2;
 
     // Folder that contains it, from the scanned one
@@ -199,12 +207,15 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
         folder.erase(0, 1);
     }
 
-    auto path = text(path_width >= MIN_PATH_WIDTH ? truncateStart(folder, path_width) : "");
+    auto details = hbox({
+        text(path_width >= MIN_PATH_WIDTH ? truncateStart(folder, path_width) : ""),
+        show_size ? hbox({filler(), text(FormatUtils::toReadableShort(result.size))}) | size(WIDTH, EQUAL, size_width + 2) : emptyElement()
+    });
     auto line = hbox({
         text(icon),
         matchedName(result.name, result.positions, name_width, is_selected),
         filler(),
-        is_selected ? path : path | color(Color::GrayDark),
+        is_selected ? details : details | color(Color::GrayDark),
         text(" ")
     });
 
@@ -242,9 +253,15 @@ Element BonsaiSearch::render(int width, int height) const {
     const int visible = std::max(1, height - OTHER_ROWS);
     const int first = std::clamp(selected - visible / 2, 0, std::max(0, count - visible));
 
+    // Of all the results: the column doesn't move while scrolling
+    int size_width = 0;
+    for (const auto& result : results.entries) {
+        size_width = std::max(size_width, string_width(FormatUtils::toReadableShort(result.size)));
+    }
+
     Elements rows;
     for (int i = first; i < std::min(first + visible, count); i++) {
-        rows.push_back(row(results.entries[i], i == selected, width));
+        rows.push_back(row(results.entries[i], i == selected, width, size_width));
     }
 
     return vbox({

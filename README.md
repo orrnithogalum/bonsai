@@ -67,7 +67,7 @@ bonsai --version   # print the version
 - `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
 - `1` to `6` → show or hide a column of the explorer, the number is in its label
 - `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. The label of the sorted column is colored
-- `/` → search files and folders by name or by path, results are updated at each key press:
+- `/` → search files and folders by name or by path, results are updated at each key press and displayed with their size:
   - `bon tui` → names that contain each word, letters don't have to be next to each other
   - `src/main` → same, inside of matching folders. Whole paths work too: `~/Documents/`
   - `UP / DOWN` arrows → select a result
