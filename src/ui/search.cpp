@@ -15,7 +15,6 @@ constexpr int PAGE = 10;
 constexpr int OTHER_ROWS = 4; // Status, separator, empty line and search bar
 
 const std::string ICON = "  ";
-const std::string PLACEHOLDER = "Search files and folders";
 constexpr int MIN_PATH_WIDTH = 6;
 
 // Keeps the end of a text, which is the useful part of a path or of what is being typed
@@ -215,13 +214,6 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
 
 Element BonsaiSearch::input(int width) const {
     // The cursor is displayed before the cell that has it
-    if (query.empty()) {
-        return hbox({
-            text(PLACEHOLDER.substr(0, 1)) | focusCursorBarBlinking,
-            text(BonsaiMenuColumns::truncate(PLACEHOLDER.substr(1), std::max(0, width - 1)))
-        }) | color(Color::GrayDark);
-    }
-
     return hbox({
         text(truncateStart(query, std::max(0, width - 1))),
         text(" ") | focusCursorBarBlinking
