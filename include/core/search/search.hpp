@@ -14,6 +14,7 @@ Explanation:
 
 #include "../storage/dir_tree.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -25,6 +26,7 @@ public:
         std::string path;
         std::string name;
         std::vector<size_t> positions; // Characters of the name that were matched
+        uint64_t size = 0;             // Space used on the disk, same as in the explorer
         bool is_dir = false;
         bool is_symlink = false;
     };

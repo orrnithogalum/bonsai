@@ -1,6 +1,7 @@
 #include "../../../include/core/search/search.hpp"
 
 #include "../../../include/core/search/fuzzy.hpp"
+#include "../../../include/utils/disk_usage.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -232,6 +233,13 @@ Search::Results Search::run(const std::shared_ptr<DirTree>& tree, bool growing, 
         result.name = hit.name;
         result.is_dir = hit.is_dir;
         result.is_symlink = S_ISLNK(st.st_mode);
+        if (hit.is_dir) {
+            const uint32_t id = tree->child(hit.dir, hit.name);
+            result.size = id == DirTree::NONE ? 0 : tree->node(id).size.load(std::memory_order_relaxed);
+        } else if (S_ISREG(st.st_mode)) {
+            result.size = DiskUsage::of(st);
+        }
+
         for (const auto& word : query.words)
             Fuzzy::score(word, hit.name, &result.positions);
 
