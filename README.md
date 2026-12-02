@@ -18,7 +18,6 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
 - Treemap view of the same data, as nested rectangles
 - Built using **CMake** and **FTXUI** for a modern TUI experience
 - Multi-threaded scan, with folder sizes kept in a tree for efficient lookups
-- Sizes are the space really used on the disk (like `du`), not the length of the files
 - Dynamic pie chart updates when navigating between folders in the sidebar  
 - Pie chart highlighting when hovering over folders or files 
 - Asynchronous UI rendering
@@ -30,12 +29,6 @@ It provides a lightweight, fast, and visually structured way to explore disk usa
 > - If a status message is visible → the scanner is still running.
 > - If nothing is displayed → the scan has completed.
 > - The full pie chart is only displayed when the scanner has completed.
-
-## Planned Features
-
-- Ability to search for folders
-- Translations?
-- Windows port?
 
 ## Dependencies
 Before compiling, make sure you have:
