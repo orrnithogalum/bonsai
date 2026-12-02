@@ -71,6 +71,7 @@ bonsai --version   # print the version
   - `bon tui` → names that contain each word, letters don't have to be next to each other
   - `src/main` → same, inside of matching folders. Whole paths work too: `~/Documents/`
   - `UP / DOWN` arrows → select a result
+  - `RIGHT / LEFT` arrows, `HOME / END` → move in the search bar
   - `RETURN` → open the selected folder, or the folder of the selected file
   - `ESCAPE` → close the search
 - `T` → switch between the rings and the treemap
