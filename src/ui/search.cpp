@@ -43,6 +43,17 @@ std::string truncateStart(const std::string& str, int width) {
     return result;
 }
 
+// Start of the characters around a position, a character can take many bytes
+size_t previousCharacter(const std::string& str, size_t at) {
+    while (at > 0 && (str[--at] & 0xC0) == 0x80) {}
+    return at;
+}
+
+size_t nextCharacter(const std::string& str, size_t at) {
+    while (at < str.size() && (str[++at] & 0xC0) == 0x80) {}
+    return at;
+}
+
 // Matched characters are in another color, or bold on the selected row where colors are hard to read
 Element matchedName(const std::string& name, const std::vector<size_t>& positions, int width, bool is_selected) {
     const std::string shown = BonsaiMenuColumns::truncate(name, width);
@@ -87,12 +98,12 @@ BonsaiSearch::BonsaiSearch(const fs::path& _root, std::function<void(const std::
 
 void BonsaiSearch::open() {
     opened = true;
-    setQuery("");
+    setQuery("", 0);
 }
 
 void BonsaiSearch::close() {
     opened = false;
-    setQuery("");
+    setQuery("", 0);
 }
 
 bool BonsaiSearch::isOpen() const {
@@ -103,8 +114,9 @@ const std::string& BonsaiSearch::currentQuery() const {
     return query;
 }
 
-void BonsaiSearch::setQuery(const std::string& next) {
+void BonsaiSearch::setQuery(const std::string& next, size_t next_cursor) {
     query = next;
+    cursor = next_cursor;
     open_first = false;
 
     // Until the new results are there, the previous ones stay displayed: the list would blink at each key press
@@ -169,17 +181,30 @@ bool BonsaiSearch::onEvent(const Event& event) {
         move(-PAGE);
     } else if (event == Event::PageDown) {
         move(PAGE);
+    } else if (event == Event::ArrowLeft) {
+        cursor = previousCharacter(query, cursor);
+    } else if (event == Event::ArrowRight) {
+        cursor = nextCharacter(query, cursor);
+    } else if (event == Event::Home) {
+        cursor = 0;
+    } else if (event == Event::End) {
+        cursor = query.size();
     } else if (event == Event::Backspace) {
-        size_t end = query.size() - 1;
-        while (end > 0 && (query[end] & 0xC0) == 0x80) end--;
-        setQuery(query.substr(0, end));
+        if (cursor > 0) {
+            const size_t start = previousCharacter(query, cursor);
+            setQuery(query.substr(0, start) + query.substr(cursor), start);
+        }
+    } else if (event == Event::Delete) {
+        if (cursor < query.size()) {
+            setQuery(query.substr(0, cursor) + query.substr(nextCharacter(query, cursor)), cursor);
+        }
     } else if (event == Event::CtrlU) {
-        setQuery("");
+        setQuery("", 0);
     } else if (event.is_character()) {
-        setQuery(query + event.character());
+        const std::string character = event.character();
+        setQuery(query.substr(0, cursor) + character + query.substr(cursor), cursor + character.size());
     } else {
-        // The other keys must not reach the explorer, which is hidden: delete would remove its selected entry
-        return event != Event::Custom && event != Event::ArrowLeft && event != Event::ArrowRight;
+        return event != Event::Custom;
     }
 
     return true;
@@ -218,10 +243,20 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
 }
 
 Element BonsaiSearch::input(int width) const {
-    // The cursor is displayed before the cell that has it
+    const std::string before = query.substr(0, cursor);
+    const std::string after = query.substr(cursor);
+
+    // When there isn't enough room, both sides of the cursor are cut. The last cell is for the cursor at the end
+    const int available = std::max(0, width - 1);
+    const int before_width = std::min(string_width(before), available - std::min(string_width(after), available / 2));
+    const std::string shown_after = BonsaiMenuColumns::truncate(after, available - before_width) + " ";
+
+    // The cursor is displayed before the character that has it
+    const size_t next = nextCharacter(shown_after, 0);
     return hbox({
-        text(truncateStart(query, std::max(0, width - 1))),
-        text(" ") | focusCursorBarBlinking
+        text(truncateStart(before, before_width)),
+        text(shown_after.substr(0, next)) | focusCursorBarBlinking,
+        text(shown_after.substr(next))
     });
 }
 

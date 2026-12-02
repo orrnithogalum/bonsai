@@ -511,9 +511,6 @@ int main(int argc, char* argv[]) {
                 if(fullscreen_search() || event.mouse().x < config.SIDEBAR_WIDTH) return true;
             } else if(search.onEvent(event)) {
                 return true;
-            } else if(fullscreen_search() && (event == Event::ArrowLeft || event == Event::ArrowRight)) {
-                // No sidebar to resize
-                return true;
             }
         }
 

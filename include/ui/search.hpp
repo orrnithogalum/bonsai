@@ -31,7 +31,7 @@ public:
 
     void setResults(Search::Results next);
 
-    // Returns false if the event can be used by something else than the explorer
+    // Returns false if the event isn't a key: no key must reach the explorer, which is hidden
     bool onEvent(const Event& event);
 
     // `width` is the one of the results, the separator takes all the available one
@@ -41,7 +41,7 @@ public:
     static Element hint();
 
 private:
-    void setQuery(const std::string& next);
+    void setQuery(const std::string& next, size_t next_cursor);
     void move(int offset);
     void openSelected();
     Element input(int width) const;
@@ -54,6 +54,7 @@ private:
     bool opened = false;
     bool open_first = false; // Enter was pressed before the results of the query
     std::string query;
+    size_t cursor = 0; // Position in the query where characters are typed, in bytes
     Search::Results results;
     int selected = 0;
 };
