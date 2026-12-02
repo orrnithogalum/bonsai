@@ -34,6 +34,7 @@ public:
     // Returns false if the event can be used by something else than the explorer
     bool onEvent(const Event& event);
 
+    // `width` is the one of the results, the separator takes all the available one
     Element render(int width, int height) const;
 
     // Displayed below the explorer when the search is closed

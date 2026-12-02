@@ -461,7 +461,8 @@ int main(int argc, char* argv[]) {
 
     auto left = Renderer(menu_container, [&] {
         if(search.isOpen()) {
-            return search_view(config.SIDEBAR_WIDTH);
+            // One cell is left empty before the separator, like in the explorer
+            return search_view(config.SIDEBAR_WIDTH - 1);
         }
 
         std::lock_guard<std::mutex> lock_m(data->menu_mutex);

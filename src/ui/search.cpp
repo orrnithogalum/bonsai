@@ -190,7 +190,7 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
     entry.is_symlink = result.is_symlink;
 
     const std::string icon = " " + BonsaiMenuColumns::iconText(entry, is_selected) + " ";
-    const int name_width = std::max(0, width - string_width(icon) - 1 - size_width);
+    const int name_width = std::max(0, width - string_width(icon) - size_width);
     const int path_width = name_width - string_width(result.name) - 2;
 
     // Folder that contains it, from the scanned one
@@ -210,8 +210,7 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
         text(icon),
         matchedName(result.name, result.positions, name_width, is_selected),
         filler(),
-        is_selected ? details : details | color(Color::GrayDark),
-        text(" ")
+        is_selected ? details : details | color(Color::GrayDark)
     });
 
     return is_selected ? line | bgcolor(Color::White) | color(Color::Black)
@@ -227,8 +226,7 @@ Element BonsaiSearch::input(int width) const {
 }
 
 Element BonsaiSearch::render(int width, int height) const {
-    // One cell is left empty before the separator, like in the explorer
-    width = std::max(0, width - 1);
+    width = std::max(0, width);
 
     Element status;
     if (results.query != query && results.entries.empty() && !query.empty()) {
@@ -264,10 +262,15 @@ Element BonsaiSearch::render(int width, int height) const {
         rows.push_back(row(results.entries[i], i == selected, width, size_width));
     }
 
+    // The size is only exact in a hbox, where the filler takes the other cells
+    const auto fit = [width](Element element) {
+        return hbox({element | size(WIDTH, EQUAL, width), filler()});
+    };
+
     return vbox({
-        hbox({status, filler(), text(size_width > 0 ? SIZE_LABEL + "  " : "")}) | bold, // Aligned with the sizes
+        fit(hbox({status, filler(), text(size_width > 0 ? SIZE_LABEL : "")}) | bold),
         separator(),
-        hbox({vbox(std::move(rows)) | flex, text(" ")}) | flex,
+        fit(vbox(std::move(rows))) | flex,
         text(""),
         hbox({text(ICON) | color(Color::Default), input(std::max(0, width - string_width(ICON)))})
     });
