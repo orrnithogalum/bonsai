@@ -1,111 +1,223 @@
 # Bonsai
 
-Bonsai is a terminal user interface (TUI) remake of the GNOME Baobab disk usage analyzer.  
-It provides a lightweight, fast, and visually structured way to explore disk usage on Linux systems directly in the terminal.
+Bonsai is a terminal user interface (TUI) remake of GNOME Baobab, the disk usage analyzer.
+It shows what takes space on your disk, directly in the terminal.
 
 <p align="center">
   <img src="img/app.gif" alt="App preview" width="640">
 </p>
 
+- [Features](#features)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Controls](#controls)
+- [Configuration](#configuration)
+
 ## Features
 
-- Navigable sidebar displaying folder sizes, sorted by a scanning algorithm
-- Responsive UI
-- Pie chart visualization similar to GNOME Baobab:
-  - Multiple rings representing nested directories
-  - Color-coded sections for files and folders
-  - Labels for each item
+**Explore**
+- Sidebar with the size, share, number of items and last modification of each file and folder
+- Pie chart similar to GNOME Baobab, with one ring per level of folders
 - Treemap view of the same data, as nested rectangles
-- Built using **CMake** and **FTXUI** for a modern TUI experience
-- Multi-threaded scan, with folder sizes kept in a tree for efficient lookups
-- Dynamic pie chart updates when navigating between folders in the sidebar  
-- Pie chart highlighting when hovering over folders or files 
-- Asynchronous UI rendering
-- User customization via configuration file
-- Ability to remove files / folders in the background, with sizes updated in real time
+
+**Keep track**
+- See how much each folder grew or shrank since the last saved sizes
+- Folders created since then are highlighted
+
+**Clean up**
+- Delete files and folders in the background, with sizes updated in real time
+
+**Fast and customizable**
+- Multi-threaded scan, the interface stays responsive while it runs
+- Colors, icons, columns and charts can be changed in a configuration file, applied as soon as it's saved
+
+Built with CMake and [FTXUI](https://github.com/ArthurSonzogni/FTXUI).
+
+## Installation
+
+> [!IMPORTANT]
+> Your terminal needs:
+> - true color (RGB) support
+> - a [Nerd Font](https://www.nerdfonts.com), to display the default icons
+
+### Arch Linux (AUR)
+
+Use an AUR helper, like yay or paru:
+
+```bash
+yay -S bonsai
+```
+
+### Other Linux distributions
+
+1. Download the latest `bonsai-<version>-linux-x86_64.tar.gz` from the [releases](https://github.com/orrnithogalum/bonsai/releases).
+2. Extract it, and run bonsai from the extracted folder:
+
+```bash
+tar -xzf bonsai-*-linux-x86_64.tar.gz
+cd bonsai-*-linux-x86_64/
+./bonsai
+```
 
 > [!TIP]
-> You can check the scan progress in the top-right corner of your terminal.
-> - If a status message is visible → the scanner is still running.
-> - If nothing is displayed → the scan has completed.
-> - The full pie chart is only displayed when the scanner has completed.
+> To run `bonsai` from any folder, copy it to your `PATH`:
+> ```bash
+> sudo install bonsai /usr/local/bin/
+> ```
 
-## Dependencies
-Before compiling, make sure you have:
+### Build from source
 
-- rgb compliant terminal
-- cmake and a c compiler
+You need `git`, `cmake` (3.14 or newer) and a C++17 compiler, like `g++`. The libraries are downloaded by CMake.
+
+```bash
+git clone https://github.com/orrnithogalum/bonsai.git
+cd bonsai
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+
+./build/bonsai
+```
 
 ## Usage
 
 ```bash
-bonsai             # scan the current directory
-bonsai <path>      # scan another directory
+bonsai             # scan the current folder
+bonsai <path>      # scan another folder
 bonsai --version   # print the version
 ```
 
-### Keyboard Controls
+> [!TIP]
+> The top right corner of the terminal tells if the scan is still running. The chart is complete once this message is gone.
 
-- `Q / CTRL+C` → quit
-- `BACKSPACE / ESCAPE` → go up a folder
-- `RETURN` → go down a folder
-- `UP / DOWN` arrows → navigate menu
-- `RIGHT / LEFT` arrows → resize sidebar
-- `ESCAPE` → if prompted: exit a modal
-- `RETURN` → if prompted: select button in a modal
-- `RIGHT / LEFT` arrows → if prompted: navigate modal buttons
-- `Y / N` → if prompted to confirm something: confirm / cancel
-- `SUPPR` → delete the selected file / folder. If you quit before the end, bonsai finishes the deletion before closing
-- `SHIFT + SUPPR` → delete the selected file / folder without confirmation
-- `R` → refresh: scan again from the starting folder, current sizes stay displayed until it's done
-- `1` to `6` → show or hide a column of the explorer, the number is in its label
-- `O` → change the order of the explorer: default (folders first, then by size), name, change, size, items, modified. Columns that aren't displayed are skipped, and the label of the sorted column is colored
-- `T` → switch between the rings and the treemap
-- `S` → save the current sizes, the size changes are then compared to them (once the scan has completed)
-- `SHIFT + S` → save the current sizes without confirmation
+> [!NOTE]
+> Network shares (NFS, SMB) and virtual filesystems (`/proc`, `/sys`) inside the scanned folder are skipped.
 
-### Mouse Controls
+## Controls
+
+### Navigation
+
+| Key | Action |
+|---|---|
+| <kbd>↑</kbd> <kbd>↓</kbd> | Select a file or folder |
+| <kbd>Enter</kbd> | Open the selected folder |
+| <kbd>Backspace</kbd> or <kbd>Esc</kbd> | Go up a folder |
+| <kbd>R</kbd> | Refresh: scan again from the starting folder |
+| <kbd>Q</kbd> or <kbd>Ctrl</kbd> + <kbd>C</kbd> | Quit |
+
+### Display
+
+| Key | Action |
+|---|---|
+| <kbd>←</kbd> <kbd>→</kbd> | Resize the sidebar |
+| <kbd>T</kbd> | Switch between the pie chart and the treemap |
+| <kbd>1</kbd> to <kbd>6</kbd> | Show or hide a column, its number is in its label |
+| <kbd>O</kbd> | Sort by the next displayed column. The label of the sorted column is highlighted |
+
+### Files and sizes
+
+| Key | Action |
+|---|---|
+| <kbd>Delete</kbd> | Delete the selected file or folder |
+| <kbd>Shift</kbd> + <kbd>Delete</kbd> | Same, without confirmation |
+| <kbd>S</kbd> | Save the current sizes, to [compare](#size-changes) the next ones to them |
+| <kbd>Shift</kbd> + <kbd>S</kbd> | Same, without confirmation |
+
+> [!CAUTION]
+> Deleted files and folders don't go to the trash, they can't be recovered.
+
+> [!NOTE]
+> If you quit during a deletion, bonsai finishes it before closing.
+
+### Prompts
+
+| Key | Action |
+|---|---|
+| <kbd>←</kbd> <kbd>→</kbd> then <kbd>Enter</kbd> | Choose a button |
+| <kbd>Y</kbd> / <kbd>N</kbd> | Confirm / cancel |
+| <kbd>Esc</kbd> | Close |
+
+### Mouse
+
 > [!WARNING]
-> This app is designed to be keyboard-only, but ftxui does provide some mouse controls
+> Bonsai is made to be used with the keyboard, only these mouse controls are supported.
 
-- `SCROLL` → navigate menu
-- `LEFT CLICK` → if promted: select button in a modal
+| Mouse | Action |
+|---|---|
+| Scroll | Move in the sidebar |
+| Left click | Choose a button in a prompt |
 
 ## Configuration
 
-The configuration file is created on first launch at `~/.config/bonsai/bonsai.toml`, in the [TOML](https://toml.io) format. Bonsai only writes to it to remember the order, the columns and the width of the explorer when you change them in the app, the rest of the file stays as you wrote it. The width is saved when closing bonsai.
+Bonsai creates its configuration file on the first launch:
 
-Changes are applied as soon as the file is saved, except `app.scanner_threads` that is used from the next scan. If the new config is invalid, bonsai shows why and keeps using the previous one.
+```
+~/.config/bonsai/bonsai.toml
+```
 
-If you used a version with a `bonsai.conf` file, bonsai asks to convert it on the first launch:
-- `confirm` → your settings are converted to `bonsai.toml`, and the old file is renamed to `bonsai.conf.old`
-- `cancel` → the default config is used, and the old file is left as is. Delete `bonsai.toml` to be asked again
+It's a [TOML](https://toml.io) file, where each setting is explained. The [default one](res/bonsai.default.toml) has all of them. Settings missing from your file keep their default value.
 
-Bonsai shows how much each folder grew or shrank compared to the sizes saved in its cache:
-- `app.enable_folder_size_percentages` → show the size changes
-- `app.update_sizes_on_close` → save the new sizes when closing the app. Set it to `false` to keep comparing to the last saved sizes, and press `S` to save new ones (nothing is shown if no sizes were ever saved)
-- `sidebar.colors.highlight` → color of the folders that aren't in the saved sizes
-- `sidebar.icons.growth` / `sidebar.icons.shrink` → icons shown next to the size changes
+> [!TIP]
+> Changes are applied as soon as you save the file, no need to restart bonsai.
 
-The order of the explorer is `sidebar.sort`: `"default"` (folders first, then by size), `"name"`, `"change"`, `"size"`, `"items"` or `"modified"`.
+> [!NOTE]
+> Some settings can also be changed from within the app: the width of the sidebar, its sort order, and which columns are displayed. Bonsai saves them to the configuration file, so your setup is the same the next time you open it.
+>
+> All the other settings can only be changed in the configuration file.
 
-The columns of the explorer can be hidden by setting them to `false` in `[sidebar.columns]`:
-- `usage` → share of the current folder
-- `name` → name
-- `change` → size changes
-- `size` → size
-- `items` → number of files and folders in each folder, including everything in its subfolders
-- `modified` → last modification date
+### Sidebar
 
-These colors can be changed in `[sidebar.colors]`:
-- `column_key` → number that shows or hides the column
-- `highlight` → folders created since the last saved sizes, and label of the column the explorer is sorted by
+| Setting | Default | Description |
+|---|---|---|
+| `sidebar.width` | `40` | Width, saved when closing bonsai |
+| `sidebar.sort` | `"default"` | `"default"` (folders first, then by size), `"name"`, `"change"`, `"size"`, `"items"` or `"modified"` |
 
-The colors of the usage column depend on the percentage:
-- `sidebar.colors.usage` → list of percentages and their color
-- `sidebar.colors.usage_gradient` → blend the colors. Set it to `false` to use each color as is, from its percentage to the next one
+Set a column to `false` in `[sidebar.columns]` to hide it:
 
-For example, green under 25%, orange from 25% to 75%, and red above:
+| Column | Content |
+|---|---|
+| `usage` | Share of the current folder |
+| `name` | Name |
+| `change` | [Size change](#size-changes) |
+| `size` | Size |
+| `items` | Number of files and folders inside, including subfolders |
+| `modified` | Date of the last modification |
+
+### Size changes
+
+Bonsai compares the size of each folder to the last saved one. The saved sizes are in this file:
+
+```
+~/.cache/bonsai/db.txt
+```
+
+| Setting | Default | Description |
+|---|---|---|
+| `app.enable_folder_size_percentages` | `true` | Compare the sizes |
+| `app.update_sizes_on_close` | `true` | Save the sizes when closing bonsai |
+| `sidebar.growth_threshold_percentage` | `0.2` | Hide the changes up to this percentage |
+
+> [!TIP]
+> To compare to the same sizes for a longer time, set `app.update_sizes_on_close` to `false`, and press <kbd>S</kbd> when you want to save new ones.
+
+> [!NOTE]
+> Nothing is displayed until sizes are saved for the first time. Sizes saved by bonsai v2.x.x are ignored.
+
+### Colors
+
+Colors are written `[R, G, B]`, from 0 to 255. These ones are in `[sidebar.colors]`:
+
+| Setting | Description |
+|---|---|
+| `growth` / `shrink` | Size changes |
+| `highlight` | New folders, and label of the sorted column |
+| `column_key` | Numbers of the columns |
+| `usage` | Colors of the usage column, from each percentage |
+| `usage_gradient` | Blend the colors of the usage column. `false` keeps each color until the next percentage |
+
+<details>
+<summary>Example: green under 25%, orange from 25% to 75%, red above</summary>
+
 ```toml
 [sidebar.colors]
 usage_gradient = false
@@ -116,31 +228,25 @@ usage = [
 ]
 ```
 
-Sizes saved by older versions are ignored: size changes are shown again once new sizes were saved.
+</details>
 
-## Installation
-### Arch Linux (AUR)
-You can install Bonsai directly from the AUR:
+The icons are in `[sidebar.icons]`.
 
-```bash
-# Using an AUR helper like yay
-yay -S bonsai
+### Chart
 
-# Using an AUR helper like paru
-paru -S bonsai
-```
+| Setting | Default | Description |
+|---|---|---|
+| `chart.max_generations` | `4` | Number of rings |
+| `chart.max_size_threshold_percentage` | `2` | Hide what takes less than this percentage |
+| `chart.min_slices` | `10` | Slices still displayed when everything is under this percentage |
+| `chart.dim_factor` | `0.15` | How much the slices of subfolders are darkened |
+| `chart.colors` | 10 colors | Colors of the slices |
 
-### Other Linux distributions
+### Updating from bonsai v2.x.x
 
-Download the latest binary from the [releases](https://github.com/orrnithogalum/bonsai/releases), or build manually from source:
-```bash
-git clone https://github.com/orrnithogalum/bonsai.git
-
-cd bonsai
-mkdir build
-
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-
-./build/bonsai
-```
+> [!IMPORTANT]
+> Bonsai v3.x.x replaces `bonsai.conf` with `bonsai.toml`, and asks to convert your old file on the first launch:
+> - **confirm** → your settings are converted, and the old file is renamed to `bonsai.conf.old`
+> - **cancel** → the default settings are used, and the old file isn't changed
+>
+> To be asked again after cancelling, delete `bonsai.toml`.
