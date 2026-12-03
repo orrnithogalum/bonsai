@@ -185,7 +185,15 @@ std::string LegacyConfig::toToml(const std::filesystem::path& path, std::string 
             }
 
             try {
-                replaceValue(default_toml, field, convert(value, field.type));
+                std::string converted = convert(value, field.type);
+
+                // The space after the icons wasn't in the config. There was none if the one of a size change was empty
+                const bool is_change = std::string(field.key) == "growth" || std::string(field.key) == "shrink";
+                if (std::string(field.section) == "sidebar.icons" && !(is_change && converted == "\"\"")) {
+                    converted.insert(converted.size() - 1, " ");
+                }
+
+                replaceValue(default_toml, field, converted);
             } catch (const std::exception&) {}
         }
     }

@@ -31,17 +31,19 @@ public:
 
     std::vector<std::array<int, 3>> CHART_COLORS;
 
+    // Icons have their own padding, nothing is added between them and the text
     std::string SIDEBAR_SELECTED_FOLDER_ICON;
     std::string SIDEBAR_SELECTED_FILE_ICON;
     std::string SIDEBAR_FOLDER_ICON;
     std::string SIDEBAR_FILE_ICON;
     std::string SIDEBAR_BACK_ICON;
 
-    std::string SIDEBAR_SELECTED_SYMLINK_ICON = "";
-    std::string SIDEBAR_SYMLINK_ICON = "";
+    std::string SIDEBAR_SELECTED_SYMLINK_ICON;
+    std::string SIDEBAR_SYMLINK_ICON;
 
-    std::string SIDEBAR_GROWTH_ICON = "";
-    std::string SIDEBAR_SHRINK_ICON = "";
+    std::string SIDEBAR_GROWTH_ICON;
+    std::string SIDEBAR_SHRINK_ICON;
+    std::string SIDEBAR_SEARCH_ICON;
 
     std::array<int, 3> SIDEBAR_GROWTH_COLOR = {255, 175, 95};
     std::array<int, 3> SIDEBAR_SHRINK_COLOR = {95, 125, 255};

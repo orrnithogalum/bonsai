@@ -20,16 +20,18 @@ size = true                                 # Size
 items = true                                # Number of items in folders and their subfolders
 modified = true                             # Last modification date
 
+# Displayed right before the text, so their padding is part of them: add or remove spaces to change it
 [sidebar.icons]
-selected_folder = ""
-selected_file = ""
-folder = ""
-file = ""
-back = ""
-selected_symlink = ""
-symlink = ""
-growth = ""
-shrink = ""
+selected_folder = " "
+selected_file = " "
+folder = " "
+file = " "
+back = " "
+selected_symlink = " "
+symlink = " "
+growth = " "
+shrink = " "
+search = "  "                              # Search bar
 
 # Colors are [R, G, B]
 [sidebar.colors]

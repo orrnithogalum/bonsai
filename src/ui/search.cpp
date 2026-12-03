@@ -16,7 +16,6 @@ constexpr int PAGE = 10;
 constexpr int OTHER_ROWS = 4; // Status, separator, empty line and search bar
 
 const std::string SIZE_LABEL = "Size";
-const std::string ICON = "  ";
 constexpr int MIN_PATH_WIDTH = 6;
 constexpr int MIN_NAME_WIDTH = 14; // With its icon, the sizes are hidden if they leave less than this
 
@@ -214,7 +213,8 @@ Element BonsaiSearch::row(const Search::Result& result, bool is_selected, int wi
     AppData::BonsaiMenuEntry entry{0, 0, result.name, result.path, result.is_dir};
     entry.is_symlink = result.is_symlink;
 
-    const std::string icon = " " + BonsaiMenuColumns::iconText(entry, is_selected) + " ";
+    // Same margin as in the explorer
+    const std::string icon = " " + BonsaiMenuColumns::iconText(entry, is_selected);
     const int name_width = std::max(0, width - string_width(icon) - size_width);
     const int path_width = name_width - string_width(result.name) - 2;
 
@@ -263,6 +263,8 @@ Element BonsaiSearch::input(int width) const {
 Element BonsaiSearch::render(int width, int height) const {
     width = std::max(0, width);
 
+    const std::string& icon = Config::get().SIDEBAR_SEARCH_ICON;
+
     Element status;
     if (results.query != query && results.entries.empty() && !query.empty()) {
         status = text("Searching...");
@@ -307,10 +309,10 @@ Element BonsaiSearch::render(int width, int height) const {
         separator(),
         fit(vbox(std::move(rows))) | flex,
         text(""),
-        hbox({text(ICON) | color(Color::Default), input(std::max(0, width - string_width(ICON)))})
+        hbox({text(icon) | color(Color::Default), input(std::max(0, width - string_width(icon)))})
     });
 }
 
 Element BonsaiSearch::hint() {
-    return hbox({text(ICON) | color(Color::Default), text("Press / to search") | color(Color::GrayDark)});
+    return hbox({text(Config::get().SIDEBAR_SEARCH_ICON) | color(Color::Default), text("Press / to search") | color(Color::GrayDark)});
 }

@@ -34,7 +34,7 @@ std::string nameText(const AppData::BonsaiMenuEntry& item, bool is_selected) {
         return "";
     }
 
-    return iconText(item, is_selected) + " " + item.cells[AppData::COLUMN_NAME];
+    return iconText(item, is_selected) + item.cells[AppData::COLUMN_NAME];
 }
 
 std::string usageText(double usage) {
@@ -225,10 +225,7 @@ std::string growthText(double growth) {
 
     const double abs_growth = std::abs(growth);
 
-    const std::string& icon = growth > 0 ? config.SIDEBAR_GROWTH_ICON : config.SIDEBAR_SHRINK_ICON;
-    if (!icon.empty()) {
-        ss << icon << ' ';
-    }
+    ss << (growth > 0 ? config.SIDEBAR_GROWTH_ICON : config.SIDEBAR_SHRINK_ICON);
 
     if (abs_growth >= 1'000'000'000'000.0) {
         ss << std::fixed << std::setprecision(1)

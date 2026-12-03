@@ -130,7 +130,7 @@ void BonsaiMenu::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bons
             auto& back = new_entries.front();
             const int column = firstColumn(new_widths) % AppData::COLUMN_COUNT;
 
-            back.cells[column] = iconText(back, false) + " ..";
+            back.cells[column] = iconText(back, false) + "..";
             new_widths[column] = std::max(new_widths[column], string_width(back.cells[column]));
         }
 

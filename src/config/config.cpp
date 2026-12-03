@@ -198,6 +198,7 @@ const std::vector<Field>& fields() {
         field("sidebar.icons.symlink",               &Config::SIDEBAR_SYMLINK_ICON),
         field("sidebar.icons.growth",                &Config::SIDEBAR_GROWTH_ICON),
         field("sidebar.icons.shrink",                &Config::SIDEBAR_SHRINK_ICON),
+        field("sidebar.icons.search",                &Config::SIDEBAR_SEARCH_ICON),
         field("sidebar.colors.growth",               &Config::SIDEBAR_GROWTH_COLOR),
         field("sidebar.colors.shrink",               &Config::SIDEBAR_SHRINK_COLOR),
         field("sidebar.colors.column_key",           &Config::SIDEBAR_COLUMN_KEY_COLOR),
