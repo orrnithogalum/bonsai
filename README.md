@@ -265,7 +265,10 @@ usage = [
 
 ### Icons
 
-These ones are in `[sidebar.icons]`. They can be any text, for example if you don't use a Nerd Font:
+These ones are in `[sidebar.icons]`. They can be any text, for example if you don't use a Nerd Font.
+
+> [!TIP]
+> The space between an icon and the text is part of the icon: `"> "` has one, `">"` has none.
 
 | Setting | Displayed next to |
 |---|---|
@@ -274,6 +277,7 @@ These ones are in `[sidebar.icons]`. They can be any text, for example if you do
 | `symlink` / `selected_symlink` | Symbolic links |
 | `back` | `..`, to go up a folder |
 | `growth` / `shrink` | Size changes |
+| `search` | The search bar |
 
 The `selected_` ones are used for the selected file or folder.
 
