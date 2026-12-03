@@ -13,6 +13,12 @@ namespace {
 */
 const std::string HEADER = "# bonsai disk usage tree";
 
+// The line isn't read further than the header: it could be any file
+bool readHeader(std::istream& in) {
+    std::string header(HEADER.size() + 1, '\0');
+    return in.read(header.data(), header.size()) && header == HEADER + '\n';
+}
+
 // Names can contain line breaks, which would be read as other directories
 std::string escape(std::string_view name) {
     std::string result;
@@ -99,13 +105,21 @@ void loadTree(std::istream& in, DirTree& tree) {
 void Snapshot::load(const std::filesystem::path& file, DirTree& tree) {
     std::ifstream in(file);
 
-    std::string header;
-    if (std::getline(in, header) && header == HEADER)
+    if (readHeader(in))
         loadTree(in, tree);
 }
 
-std::string Snapshot::save(const std::filesystem::path& file, const DirTree& tree) {
+std::string Snapshot::save(const std::filesystem::path& file, const DirTree& tree, bool replace_any) {
     std::error_code ec;
+    if (!replace_any && std::filesystem::exists(file, ec)) {
+        std::ifstream in(file);
+
+        // An empty file has nothing to lose
+        if (!std::filesystem::is_regular_file(file, ec) || (std::filesystem::file_size(file, ec) != 0 && !readHeader(in))) {
+            return "Not a file of saved sizes, it won't be replaced: " + file.string();
+        }
+    }
+
     if (file.has_parent_path()) {
         std::filesystem::create_directories(file.parent_path(), ec);
     }

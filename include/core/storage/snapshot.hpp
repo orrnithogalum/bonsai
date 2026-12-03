@@ -22,6 +22,10 @@ public:
     // Fills the saved sizes of `tree`. Directories that no longer exist are dropped
     static void load(const std::filesystem::path& file, DirTree& tree);
 
-    // Returns an error message, empty if everything went well
-    static std::string save(const std::filesystem::path& file, const DirTree& tree);
+    /* save(file, tree, replace_any)
+    - Returns an error message, empty if everything went well
+    - Unless `replace_any` is set, a file that doesn't contain saved sizes is never replaced: the path comes from the config,
+      with a mistake it could be any file of the user
+    */
+    static std::string save(const std::filesystem::path& file, const DirTree& tree, bool replace_any);
 };

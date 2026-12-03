@@ -22,7 +22,6 @@
 #include <string>
 #include <unistd.h>
 #include <thread>
-#include <pwd.h>
 
 /* TODO: bug? (can't reproduce anymore...)
 -> scanner isn't finished.
@@ -67,10 +66,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Launch scanner
-    auto home = fs::path(getpwuid(getuid())->pw_dir);
-    auto db_path = fs::weakly_canonical(home / ".cache/bonsai/db.txt");
-
-    Scanner scanner = Scanner(default_path, db_path);
+    Scanner scanner(default_path);
     std::thread scanner_thread([&scanner]() {
         scanner.scan();
     });
@@ -105,13 +101,14 @@ int main(int argc, char* argv[]) {
 
     // Only called from the UI thread
     auto apply_config = [&](const Config& next) {
-        const bool percentages_enabled = !config.ENABLE_FOLDER_SIZE_PERCENTAGES && next.ENABLE_FOLDER_SIZE_PERCENTAGES;
+        // The saved sizes aren't loaded while percentages are disabled
+        const bool load_sizes = next.ENABLE_FOLDER_SIZE_PERCENTAGES
+            && (!config.ENABLE_FOLDER_SIZE_PERCENTAGES || next.SIZES_PATH != config.SIZES_PATH);
 
         config.replace(next);
         show_config_modal = false;
 
-        // The saved sizes aren't loaded while percentages are disabled
-        if(percentages_enabled) {
+        if(load_sizes) {
             scanner.loadSnapshot();
         }
 
@@ -549,8 +546,12 @@ int main(int argc, char* argv[]) {
     deleter.finish();
 
     // Save sizes for the next run, unless the old config is still there: it could have disabled this
-    if(config.UPDATE_SIZES_ON_CLOSE && !Config::needsConversion()) {
-        scanner.snapshot();
+    if(config.UPDATE_SIZES_ON_CLOSE && config.ENABLE_FOLDER_SIZE_PERCENTAGES && scanner.isCompleted() && !Config::needsConversion()) {
+        save_result = scanner.snapshot();
+
+        if(save_result.failed) {
+            std::cerr << "Error: " << save_result.reason << std::endl;
+        }
     }
 
     return 0;

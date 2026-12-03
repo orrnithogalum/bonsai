@@ -135,6 +135,20 @@ const char* read(const toml::node& node, std::vector<Config::ColorStop>& out) {
     return nullptr;
 }
 
+const char* read(const toml::node& node, fs::path& out) {
+    const char* const expected = "the path of a file, that starts with / or ~/";
+
+    std::string value;
+    if (read(node, value)) return expected;
+
+    fs::path path = value;
+    if (value.rfind("~/", 0) == 0) path = homePath() / value.substr(2);
+    if (!path.is_absolute() || !path.has_filename()) return expected;
+
+    out = std::move(path);
+    return nullptr;
+}
+
 // Names of the explorer orders, in the order of AppData::BonsaiMenuSort
 const std::array<std::string, AppData::SORT_COUNT> SORT_NAMES = {"default", "name", "change", "size", "items", "modified"};
 
@@ -163,6 +177,7 @@ const std::vector<Field>& fields() {
     static const std::vector<Field> fields = {
         field("app.enable_folder_size_percentages",  &Config::ENABLE_FOLDER_SIZE_PERCENTAGES),
         field("app.update_sizes_on_close",           &Config::UPDATE_SIZES_ON_CLOSE),
+        field("app.sizes_path",                      &Config::SIZES_PATH),
         field("app.scanner_threads",                 &Config::SCANNER_THREADS),
 
         field("sidebar.growth_threshold_percentage", &Config::SIDEBAR_GROWTH_THRESHOLD_PERCENTAGE),
@@ -226,6 +241,10 @@ const Config& Config::get() {
 
 fs::path Config::path() {
     return homePath() / ".config/bonsai/bonsai.toml";
+}
+
+fs::path Config::defaultSizesPath() {
+    return homePath() / ".cache/bonsai/db.txt";
 }
 
 fs::path Config::oldPath() {

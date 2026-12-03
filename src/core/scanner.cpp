@@ -116,8 +116,19 @@ void Scanner::loadSnapshot() {
 }
 
 void Scanner::loadSnapshot(DirTree& into) {
-    if (Config::get().ENABLE_FOLDER_SIZE_PERCENTAGES)
-        Snapshot::load(this->db_path, into);
+    // They can come from another file
+    into.forEach([](uint32_t, std::string_view, DirTree::Node& dir) {
+        dir.snapped.store(0, std::memory_order_relaxed);
+        dir.saved.store(false, std::memory_order_relaxed);
+    });
+
+    const Config& config = Config::get();
+    if (config.ENABLE_FOLDER_SIZE_PERCENTAGES)
+        Snapshot::load(config.SIZES_PATH, into);
+}
+
+bool Scanner::isCompleted() const {
+    return this->completed;
 }
 
 Scanner::ScannerSnapshotResult Scanner::snapshot() {
@@ -134,7 +145,9 @@ Scanner::ScannerSnapshotResult Scanner::snapshot() {
     std::lock_guard<std::mutex> lock(this->snapshot_mutex);
     const auto tree = currentTree();
 
-    const std::string error = Snapshot::save(this->db_path, *tree);
+    // Older versions saved their sizes in the default file, in other formats
+    const bool replace_any = config.SIZES_PATH == Config::defaultSizesPath();
+    const std::string error = Snapshot::save(config.SIZES_PATH, *tree, replace_any);
     if (!error.empty()) {
         return ScannerSnapshotResult{error, true};
     }

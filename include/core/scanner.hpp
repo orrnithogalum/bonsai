@@ -50,7 +50,7 @@ public:
         double percent_change; // (new-old)/old * 100, 0 if old==0 and new==0
     };
 
-    Scanner(const fs::path& _path, const fs::path& _db_path) : path(_path), db_path(_db_path), tree(std::make_shared<DirTree>(_path.string())) {};
+    explicit Scanner(const fs::path& _path) : path(_path), tree(std::make_shared<DirTree>(_path.string())) {};
 
     void scan();
     void stop();
@@ -66,7 +66,12 @@ public:
     bool isRefreshing();
 
     ScannerSnapshotResult snapshot();
+
+    // Compare to the sizes in the file of the config, instead of the current ones
     void loadSnapshot();
+
+    // Whether a whole scan was done, snapshot() fails until then
+    bool isCompleted() const;
 
     /* remove(path, on_progress)
     - Deletes a file or a folder. Sizes are updated after each deleted file, and on_progress is called.
@@ -89,7 +94,6 @@ public:
 
 private:
     fs::path path;
-    fs::path db_path;
 
     // Can be replaced at any time by a refresh: only use it through currentTree(), and keep the result while using it
     std::shared_ptr<DirTree> tree;

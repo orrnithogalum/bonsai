@@ -60,6 +60,8 @@ public:
     double CHART_MAX_SIZE_THRESHOLD_PERCENTAGE = 2;
     double CHART_DIM_FACTOR = 0.15;
 
+    fs::path SIZES_PATH; // Always absolute
+
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
     bool UPDATE_SIZES_ON_CLOSE = true;
 
@@ -80,6 +82,9 @@ public:
     static const Config& get();
 
     static fs::path path();
+
+    // File of the saved sizes, if it isn't changed in the config
+    static fs::path defaultSizesPath();
 
     // Read the config file again, without replacing the current config. Throws if it's invalid
     static Config read();

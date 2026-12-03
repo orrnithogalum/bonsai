@@ -3,6 +3,7 @@
 [app]
 enable_folder_size_percentages = true
 update_sizes_on_close = true                # Save sizes on close, the next run shows changes since then (false = keep the last saved sizes)
+sizes_path = "~/.cache/bonsai/db.txt"       # File of the saved sizes (absolute, or from your home folder with ~/)
 scanner_threads = 0                         # Threads used to scan the disk (0 = automatic)
 
 [sidebar]
