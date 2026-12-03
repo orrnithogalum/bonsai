@@ -223,6 +223,11 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             // Parse current path with a max depth of 3
             collectEntries(current_path, entries, 0, cfg.CHART_MAX_GENERATIONS - 1, root_size, cfg.CHART_MAX_SIZE_THRESHOLD_PERCENTAGE, scanner);
 
+            // It grew while the entries were listed: with the previous size, the largest ones could be larger than their directory
+            if(scan_running) {
+                root_size = scanner->get(current_path);
+            }
+
             /* Sort:
             - Depth first: lower depth is higer priority
             - Type second: directories have a higher priority over files
@@ -327,14 +332,9 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
                 continue;
             }
 
-            /* Performance:
-            - I choose only to keep 2 rings active during scanning
-            - Many rings imply an even larger amount of slices
-            - This causes a lot of DrawAngledBlockEllipseOffset(...) calls which are performance intensive on ui thread
-            - Ftxui has cell buffer when rendering so 1rst render takes a long time with 4 rings (lots of cell updates)
-            - 4 ring piechart is completed only on scan completion
-            */
-            if(entry.depth >= 2 && scanner->isRunning()) {
+            // Nothing to draw it around: its parent has no slice, which can happen while sizes are growing
+            const std::string parent_path = entry.path.parent_path().string();
+            if(entry.depth != 0 && !slice_indexes.count(parent_path)) {
                 continue;
             }
 
@@ -348,6 +348,13 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             // Kept as doubles: integer math dropped several degrees per slice, which left gaps in the rings
             double occupancy = entry.size * 100.0 / root_size;
             double sweep = entry.size * 360.0 / root_size;
+
+            /* A slice never goes further than its parent:
+            - During the scan, an entry is read after its parent, so it can already be larger
+            - It makes no difference once the sizes are final
+            */
+            const double parent_sweep = entry.depth == 0 ? 360.0 : slices[slice_indexes[parent_path]].sweep;
+            sweep = std::clamp(parent_sweep - layer_offsets_per_parent[entry.depth == 0 ? current_path.string() : parent_path], 0.0, sweep);
 
             if(occupancy < cfg.CHART_MAX_SIZE_THRESHOLD_PERCENTAGE && !forced_slices.count(&entry)) {
                 continue;
@@ -388,7 +395,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             slice.label = entry.path.filename().string();
             slice.sweep = sweep;
             slice.size = entry.size;
-            slice.share = static_cast<double>(entry.size) / root_size;
+            slice.share = sweep / 360.0;
 
             const auto parent_index = slice_indexes.find(entry.path.parent_path().string());
             slice.parent = parent_index == slice_indexes.end() ? -1 : parent_index->second;
