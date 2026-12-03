@@ -191,20 +191,20 @@ Set a column to `false` in `[sidebar.columns]` to hide it:
 
 ### Size changes
 
-Bonsai compares the size of each folder to the last saved one. The saved sizes are in this file:
-
-```
-~/.cache/bonsai/db.txt
-```
+Bonsai compares the size of each folder to the last saved one. By default, the saved sizes are in `~/.cache/bonsai/db.txt`.
 
 | Setting | Default | Description |
 |---|---|---|
 | `app.enable_folder_size_percentages` | `true` | Compare the sizes |
 | `app.update_sizes_on_close` | `true` | Save the sizes when closing bonsai |
+| `app.sizes_path` | `"~/.cache/bonsai/db.txt"` | File of the saved sizes, its path starts with `/` or `~/` |
 | `sidebar.growth_threshold_percentage` | `0.2` | Hide the changes up to this percentage |
 
 > [!TIP]
 > To compare to the same sizes for a longer time, set `app.update_sizes_on_close` to `false`, and press <kbd>S</kbd> when you want to save new ones.
+
+> [!NOTE]
+> Changing `app.sizes_path` doesn't move the file: move it yourself to keep your saved sizes. Bonsai never replaces a file that contains something else.
 
 > [!NOTE]
 > Nothing is displayed until sizes are saved for the first time. Sizes saved by bonsai v2.x.x are ignored.
