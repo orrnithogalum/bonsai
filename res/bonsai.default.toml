@@ -44,6 +44,9 @@ usage = [                                   # Colors of the usage column, from e
     { percentage = 100, color = [255, 95, 95] },
 ]
 
+[search]
+fullscreen = true                           # Hide the chart while searching (false = search in the sidebar)
+
 [chart]
 max_size_threshold_percentage = 2           # Minimum % usage shown in pie chart
 max_generations = 4                         # Max rings in pie chart

@@ -185,6 +185,7 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
     uint64_t item_count = 0;
     uint32_t dir_count = 0;
     scratch.names.clear();
+    scratch.files.clear();
 
     // A huge directory takes many rounds, so the running flag is checked on each of them
     while (running.load(std::memory_order_relaxed)) {
@@ -206,6 +207,7 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
             item_count++;
 
             unsigned char type = entry->type;
+            const size_t name_size = std::strlen(name) + 1;
 
             // Only regular files need a stat (for their disk usage)
             if (type == TYPE_FILE || type == TYPE_UNKNOWN) {
@@ -216,20 +218,22 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
                 if (S_ISREG(file.st_mode))
                     used_bytes += DiskUsage::of(file);
 
-                if (!S_ISDIR(file.st_mode))
-                    continue;
-
-                type = TYPE_DIR;
+                if (S_ISDIR(file.st_mode))
+                    type = TYPE_DIR;
             }
 
             if (type == TYPE_DIR) {
-                scratch.names.insert(scratch.names.end(), name, name + std::strlen(name) + 1);
+                scratch.names.insert(scratch.names.end(), name, name + name_size);
                 dir_count++;
+            } else {
+                scratch.files.insert(scratch.files.end(), name, name + name_size);
             }
         }
     }
 
     close(fd);
+
+    tree.setFiles(task.dir, scratch.files);
 
     // Publish the sub-directories and queue them, then count this directory and its own files
     if (const DirTree::Block* block = tree.attach(task.dir, scratch.names, dir_count)) {

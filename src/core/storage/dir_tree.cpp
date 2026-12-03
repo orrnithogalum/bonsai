@@ -18,8 +18,10 @@ DirTree::~DirTree() {
         uint32_t offset;
         Node* chunk = chunks[chunkOf(static_cast<uint32_t>(id), offset)].load();
 
-        if (chunk)
+        if (chunk) {
             delete chunk[offset].children.load();
+            delete chunk[offset].files.load();
+        }
     }
 
     for (auto& chunk : chunks)
@@ -109,6 +111,12 @@ const DirTree::Block* DirTree::attach(uint32_t dir, const std::vector<char>& nam
     return block;
 }
 
+void DirTree::setFiles(uint32_t dir, const std::vector<char>& names) {
+    // A copy takes exactly the space it needs, unlike the buffer the names were read into
+    if (!names.empty())
+        node(dir).files.store(new std::vector<char>(names), std::memory_order_release);
+}
+
 void DirTree::add(uint32_t dir, uint64_t bytes, uint64_t items) {
     if (bytes == 0 && items == 0)
         return;
@@ -181,6 +189,14 @@ uint32_t DirTree::find(std::string_view path) const {
         if (id == NONE)
             return NONE;
     }
+}
+
+std::string_view DirTree::name(uint32_t id) const {
+    if (id == ROOT)
+        return root.empty() ? std::string_view("/") : std::string_view(root);
+
+    const Block* block = node(node(id).parent).children.load(std::memory_order_acquire);
+    return block->name(id - block->first);
 }
 
 void DirTree::path(uint32_t id, std::string& out) const {

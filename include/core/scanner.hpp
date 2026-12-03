@@ -80,6 +80,9 @@ public:
     */
     ScannerRemoveResult remove(const fs::path& path, const std::function<void()>& on_progress);
 
+    // Keep the result while using it, a refresh replaces the tree
+    std::shared_ptr<DirTree> currentTree() const;
+
     uint64_t get(const fs::path& path);
     uint64_t getSnapped(const fs::path& path);
 
@@ -95,9 +98,8 @@ public:
 private:
     fs::path path;
 
-    // Can be replaced at any time by a refresh: only use it through currentTree(), and keep the result while using it
+    // Can be replaced at any time by a refresh: only use it through currentTree()
     std::shared_ptr<DirTree> tree;
-    std::shared_ptr<DirTree> currentTree() const;
 
     void loadSnapshot(DirTree& into);
 

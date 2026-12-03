@@ -205,6 +205,8 @@ const std::vector<Field>& fields() {
         field("sidebar.colors.usage",                &Config::SIDEBAR_USAGE_COLORS),
         field("sidebar.colors.usage_gradient",       &Config::SIDEBAR_USAGE_GRADIENT),
 
+        field("search.fullscreen",                   &Config::SEARCH_FULLSCREEN),
+
         field("chart.max_size_threshold_percentage", &Config::CHART_MAX_SIZE_THRESHOLD_PERCENTAGE),
         {"chart.max_generations", [](const toml::node& node, Config& config) {
             const char* error = read(node, config.CHART_MAX_GENERATIONS);

@@ -5,6 +5,8 @@
 #include "../include/core/app_data.hpp"
 #include "../include/core/tasks/deleter.hpp"
 #include "../include/core/scanner.hpp"
+#include "../include/core/tasks/searcher.hpp"
+#include "../include/ui/search.hpp"
 #include "../include/ui/views/piechart.hpp"
 #include "../include/ui/views/treemap.hpp"
 #include "../include/ui/menu/menu.hpp"
@@ -14,6 +16,7 @@
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/event.hpp>
+#include <ftxui/screen/terminal.hpp>
 #include <filesystem>
 
 #include <atomic>
@@ -138,8 +141,62 @@ int main(int argc, char* argv[]) {
         }
     };
 
+    /* Init search:
+    - It has its own thread, results are posted to the UI thread
+    - Opening a result closes the search, and shows it in the explorer: inside of a folder, or on a file in its folder
+    */
+    std::function<void(const std::string&)> start_search;
+
+    BonsaiSearch search(default_path,
+        [&start_search](const std::string& query) {
+            start_search(query);
+        },
+        [&](const Search::Result& search_result) {
+            const fs::path path = search_result.path;
+
+            std::error_code ec;
+            if(!fs::exists(fs::symlink_status(path, ec))) {
+                // Deleted since the search
+                start_search(search.currentQuery());
+                return;
+            }
+
+            search.close();
+
+            {
+                std::lock_guard<std::mutex> lock(data->menu_mutex);
+                *data->path = (search_result.is_dir ? path : path.parent_path()).string();
+                data->path_to_select = search_result.is_dir ? "" : path.string();
+                selected = 0;
+                *data->selected = 0;
+            }
+
+            {
+                // Wake up both pie and menu on change
+                std::lock_guard<std::mutex> lock(data->cv_mutex);
+                data->menu_path_changed = true;
+                data->pie_path_changed = true;
+            }
+
+            data->cv.notify_all();
+        }
+    );
+
+    Searcher searcher(scanner, [&screen, &search](Search::Results results) {
+        screen.Post(Closure([&search, results = std::move(results)]() mutable {
+            search.setResults(std::move(results));
+        }));
+        screen.PostEvent(Event::Custom);
+    });
+
+    start_search = [&searcher](const std::string& query) {
+        searcher.search(query);
+    };
+
     // Show the new sizes, after they changed on another thread
-    auto update_views = [data, &screen, &default_path] {
+    auto update_views = [data, &screen, &default_path, &searcher] {
+        searcher.update();
+
         // The current folder may have been deleted: go up to the first one that still exists
         screen.Post(Closure([data, &default_path] {
             std::lock_guard<std::mutex> lock(data->menu_mutex);
@@ -390,7 +447,22 @@ int main(int argc, char* argv[]) {
         return show_treemap ? treemap_component->Render() : pie_component->Render();
     });
 
+    auto search_view = [&](int width) {
+        return vbox({
+            text(" "),
+            text("Search") | center | bold,
+            text(" "),
+            text(" "),
+            search.render(width, Terminal::Size().dimy - 4) | flex
+        });
+    };
+
     auto left = Renderer(menu_container, [&] {
+        if(search.isOpen()) {
+            // One cell is left empty before the separator, like in the explorer
+            return search_view(config.SIDEBAR_WIDTH - 1);
+        }
+
         std::lock_guard<std::mutex> lock_m(data->menu_mutex);
 
         return vbox({
@@ -398,11 +470,21 @@ int main(int argc, char* argv[]) {
             text("Explorer") | center | bold,
             text(" "),
             text(" "),
-            menu_component->Render() | flex
+            menu_component->Render() | flex,
+            BonsaiSearch::hint()
         });
     });
 
-    auto window = ResizableSplitLeft(left, chart_component, &config.SIDEBAR_WIDTH);
+    auto split = ResizableSplitLeft(left, chart_component, &config.SIDEBAR_WIDTH);
+
+    // The search takes the place of the chart too, unless it's disabled in the config
+    auto fullscreen_search = [&] {
+        return search.isOpen() && config.SEARCH_FULLSCREEN;
+    };
+
+    auto window = Renderer(split, [&, split] {
+        return fullscreen_search() ? search_view(Terminal::Size().dimx) : split->Render();
+    });
 
     window |= Modal(confirm_modal, &show_confirm_modal);
     window |= Modal(error_modal, &show_error_modal);
@@ -419,6 +501,21 @@ int main(int argc, char* argv[]) {
     auto app = CatchEvent(window, [&](Event event) {
         const bool modal_open = show_confirm_modal || show_error_modal || show_save_modal || show_save_error_modal || show_config_modal
             || show_convert_modal || show_update_error_modal;
+
+        // While searching, every character is typed in the search bar
+        if(search.isOpen() && !modal_open && event != Event::CtrlC) {
+            if(event.is_mouse()) {
+                // The explorer is still there, but hidden
+                if(fullscreen_search() || event.mouse().x < config.SIDEBAR_WIDTH) return true;
+            } else if(search.onEvent(event)) {
+                return true;
+            }
+        }
+
+        if(event == Event::Character('/') && !search.isOpen() && !modal_open) {
+            search.open();
+            return true;
+        }
 
         if (event == Event::Character('q') || event == Event::Character('Q') || event == Event::CtrlC) {
             screen.Exit();
@@ -525,6 +622,7 @@ int main(int argc, char* argv[]) {
 
     // Stop app
     config_watcher.stop();
+    searcher.stop();
     ui_closed = true;
     if(deleter.isRunning()) {
         std::cout << "Finishing the deletion, press Ctrl+C to stop it..." << std::endl;

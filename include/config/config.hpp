@@ -65,6 +65,8 @@ public:
     bool ENABLE_FOLDER_SIZE_PERCENTAGES = true;
     bool UPDATE_SIZES_ON_CLOSE = true;
 
+    bool SEARCH_FULLSCREEN = true;
+
     bool SIDEBAR_USAGE_GRADIENT = true;
     bool SIDEBAR_SHOW_USAGE = true;
     bool SIDEBAR_SHOW_NAME = true;

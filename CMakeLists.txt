@@ -20,7 +20,7 @@ FetchContent_Declare(
 FetchContent_Declare(
   tomlplusplus
   GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-  GIT_TAG v3.4.0
+  GIT_TAG v3.5.3
 )
 FetchContent_MakeAvailable(ftxui tomlplusplus)
 
@@ -36,10 +36,16 @@ set(SRC
     src/core/scanner.cpp
     src/core/walker.cpp
 
+    src/core/search/fuzzy.cpp
+    src/core/search/search.cpp
+
     src/core/storage/dir_tree.cpp
     src/core/storage/snapshot.cpp
 
+    src/core/tasks/searcher.cpp
     src/core/tasks/deleter.cpp
+
+    src/ui/search.cpp
 
     src/ui/dialogs/confirm.cpp
     src/ui/dialogs/error.cpp

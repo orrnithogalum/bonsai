@@ -20,6 +20,9 @@ It shows what takes space on your disk, directly in the terminal.
 - Pie chart similar to GNOME Baobab, with one ring per level of folders
 - Treemap view of the same data, as nested rectangles
 
+**Search**
+- Find any file or folder by its name or path, with results updated at each key press
+
 **Keep track**
 - See how much each folder grew or shrank since the last saved sizes
 - Folders created since then are highlighted
@@ -114,6 +117,23 @@ bonsai --version   # print the version
 | <kbd>1</kbd> to <kbd>6</kbd> | Show or hide a column, its number is in its label |
 | <kbd>O</kbd> | Sort by the next displayed column. The label of the sorted column is highlighted |
 
+### Search
+
+Press <kbd>/</kbd> to search in the scanned folder:
+
+| Search | Results |
+|---|---|
+| `bon tui` | Names that contain each word, their letters don't have to be next to each other |
+| `src/main` | Same, but only inside matching folders |
+| `~/Documents/` | Everything in this folder |
+
+| Key | Action |
+|---|---|
+| <kbd>↑</kbd> <kbd>↓</kbd> | Select a result |
+| <kbd>Enter</kbd> | Open the selected folder, or the folder of the selected file |
+| <kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Move in the search bar |
+| <kbd>Esc</kbd> | Close the search |
+
 ### Files and sizes
 
 | Key | Action |
@@ -188,6 +208,12 @@ Set a column to `false` in `[sidebar.columns]` to hide it:
 | `size` | Size |
 | `items` | Number of files and folders inside, including subfolders |
 | `modified` | Date of the last modification |
+
+### Search settings
+
+| Setting | Default | Description |
+|---|---|---|
+| `search.fullscreen` | `true` | Hide the chart while searching. `false` searches in the sidebar |
 
 ### Size changes
 
