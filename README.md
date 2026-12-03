@@ -4,7 +4,7 @@ Bonsai is a terminal user interface (TUI) remake of GNOME Baobab, the disk usage
 It shows what takes space on your disk, directly in the terminal.
 
 <p align="center">
-  <img src="img/app.gif" alt="App preview" width="640">
+  <img src="img/app.gif" alt="App preview" width="900">
 </p>
 
 - [Features](#features)
