@@ -165,6 +165,12 @@ It's a [TOML](https://toml.io) file, where each setting is explained. The [defau
 >
 > All the other settings can only be changed in the configuration file.
 
+### Scan
+
+| Setting | Default | Description |
+|---|---|---|
+| `app.scanner_threads` | `0` | Number of threads, `0` to let bonsai choose. Used from the next scan |
+
 ### Sidebar
 
 | Setting | Default | Description |
@@ -207,13 +213,14 @@ Bonsai compares the size of each folder to the last saved one. The saved sizes a
 
 Colors are written `[R, G, B]`, from 0 to 255. These ones are in `[sidebar.colors]`:
 
-| Setting | Description |
-|---|---|
-| `growth` / `shrink` | Size changes |
-| `highlight` | New folders, and label of the sorted column |
-| `column_key` | Numbers of the columns |
-| `usage` | Colors of the usage column, from each percentage |
-| `usage_gradient` | Blend the colors of the usage column. `false` keeps each color until the next percentage |
+| Setting | Default | Description |
+|---|---|---|
+| `highlight` | `[177, 185, 249]` | What stands out: folders created since the last saved sizes, and the label of the sorted column |
+| `column_key` | `[182, 187, 255]` | Number in front of the other labels |
+| `growth` | `[255, 175, 95]` | Change of a folder that grew |
+| `shrink` | `[95, 125, 255]` | Change of a folder that shrank |
+| `usage` | green, orange, red | Colors of the usage column, each one from a percentage |
+| `usage_gradient` | `true` | Blend the colors of the usage column. `false` keeps each color until the next percentage |
 
 <details>
 <summary>Example: green under 25%, orange from 25% to 75%, red above</summary>
@@ -230,7 +237,19 @@ usage = [
 
 </details>
 
-The icons are in `[sidebar.icons]`.
+### Icons
+
+These ones are in `[sidebar.icons]`. They can be any text, for example if you don't use a Nerd Font:
+
+| Setting | Displayed next to |
+|---|---|
+| `folder` / `selected_folder` | Folders |
+| `file` / `selected_file` | Files |
+| `symlink` / `selected_symlink` | Symbolic links |
+| `back` | `..`, to go up a folder |
+| `growth` / `shrink` | Size changes |
+
+The `selected_` ones are used for the selected file or folder.
 
 ### Chart
 
