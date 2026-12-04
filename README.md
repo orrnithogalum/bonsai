@@ -183,7 +183,7 @@ It's a [TOML](https://toml.io) file, where each setting is explained. The [defau
 
 | Setting | Default | Description |
 |---|---|---|
-| `app.scanner_threads` | `0` | Number of threads, `0` to let bonsai choose. Used from the next scan |
+| `app.scanner_threads` | `0` | Number of threads, `0` to let bonsai choose. |
 
 ### Sidebar
 
