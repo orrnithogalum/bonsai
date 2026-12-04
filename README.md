@@ -121,12 +121,6 @@ bonsai --version   # print the version
 
 Press <kbd>/</kbd> to search in the scanned folder:
 
-| Search | Results |
-|---|---|
-| `bon tui` | Names that contain each word, their letters don't have to be next to each other |
-| `src/main` | Same, but only inside matching folders |
-| `~/Documents/` | Everything in this folder |
-
 | Key | Action |
 |---|---|
 | <kbd>↑</kbd> <kbd>↓</kbd> | Select a result |
