@@ -104,3 +104,7 @@ cmake --build build
 
 ./build/bonsai
 ```
+
+## License
+
+Bonsai is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`).
