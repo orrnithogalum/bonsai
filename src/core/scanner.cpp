@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <sys/stat.h>
 
 void Scanner::loadSnapshot() {
     std::ifstream in(this->db_path);
@@ -114,9 +115,11 @@ Scanner::ScannerRemoveResult Scanner::remove(const fs::path& path) {
             removed_size = tree.node(removed_dir).size.load();
         }
     } else {
-        std::error_code ec;
-        removed_size = fs::file_size(path, ec);
-        if (ec) removed_size = 0;
+        // Symlinks aren't counted, and deleting a hard link doesn't free anything as long as there is another one
+        struct stat file;
+        if (lstat(path.c_str(), &file) == 0 && S_ISREG(file.st_mode) && file.st_nlink == 1) {
+            removed_size = static_cast<uint64_t>(file.st_size);
+        }
     }
 
     std::error_code ec;
