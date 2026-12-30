@@ -41,7 +41,7 @@ constexpr unsigned MAX_THREADS = 256;
 
 }
 
-Walker::Walker(DirTree& _tree, const std::atomic<bool>& _running, unsigned threads) : tree(_tree), running(_running), seen(SEEN_BUCKETS) {
+Walker::Walker(DirTree& _tree, const std::atomic<bool>& _running, unsigned threads) : tree(_tree), running(_running), seen(SEEN_BUCKETS), links(SEEN_BUCKETS) {
     if (threads == 0)
         threads = std::min(std::max(1u, std::thread::hardware_concurrency()) * AUTO_THREADS_PER_CORE, MAX_AUTO_THREADS);
 
@@ -72,6 +72,31 @@ bool Walker::firstVisit(dev_t dev, ino_t ino) {
 
     std::lock_guard<std::mutex> lock(bucket.mutex);
     return bucket.inodes.insert(inode).second;
+}
+
+void Walker::addLink(dev_t dev, ino_t ino, uint64_t bytes, uint32_t dir, const std::string& path) {
+    const Inode inode{dev, ino};
+    LinkBucket& bucket = links[InodeHash()(inode) % SEEN_BUCKETS];
+
+    // Sizes are updated under the lock, so that a link is never moved before it was added
+    std::lock_guard<std::mutex> lock(bucket.mutex);
+    const auto [it, is_new] = bucket.links.try_emplace(inode, Link{dir, bytes});
+
+    if (!is_new) {
+        Link& counted = it->second;
+        if (counted.dir == dir)
+            return;
+
+        std::string counted_path;
+        tree.path(counted.dir, counted_path);
+        if (counted_path <= path)
+            return;
+
+        tree.subtract(counted.dir, counted.bytes);
+        counted = Link{dir, bytes};
+    }
+
+    tree.add(dir, bytes);
 }
 
 void Walker::run() {
@@ -207,8 +232,12 @@ void Walker::visit(const Task& task, unsigned self, Scratch& scratch) {
                 if (fstatat(fd, name, &file, AT_SYMLINK_NOFOLLOW) != 0)
                     continue;
 
-                if (S_ISREG(file.st_mode))
-                    file_bytes += static_cast<uint64_t>(file.st_size);
+                if (S_ISREG(file.st_mode)) {
+                    if (file.st_nlink > 1)
+                        addLink(file.st_dev, file.st_ino, static_cast<uint64_t>(file.st_size), task.dir, scratch.path);
+                    else
+                        file_bytes += static_cast<uint64_t>(file.st_size);
+                }
 
                 if (!S_ISDIR(file.st_mode))
                     continue;

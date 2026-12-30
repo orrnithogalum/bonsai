@@ -8,6 +8,7 @@ Explanation:
       walk the whole path again for each file.
     - Every directory is a task. Each thread works depth first on its own tasks and steals the
       oldest tasks of another thread when it runs out, which keeps all threads busy on any tree shape.
+- A file with several hard links is only counted once, like du does.
 - Same rules as the old recursive scan:
     - Symlinks are skipped, so are sockets, pipes and devices.
     - /proc, /sys and network shares (NFS, SMB) are not entered.
@@ -20,7 +21,9 @@ Explanation:
 
 #include <atomic>
 #include <mutex>
+#include <string>
 #include <sys/types.h>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -80,6 +83,21 @@ private:
         std::unordered_set<Inode, InodeHash> inodes;
     };
 
+    /* Links
+    - Files with several hard links, and the directory each of them is counted in.
+    - It's always the directory with the smallest path, whichever thread finds it first: else the sizes
+      would move between directories from one scan to the next, and show up as size changes.
+    */
+    struct Link {
+        uint32_t dir;
+        uint64_t bytes;
+    };
+
+    struct alignas(64) LinkBucket {
+        std::mutex mutex;
+        std::unordered_map<Inode, Link, InodeHash> links;
+    };
+
     static constexpr size_t SEEN_BUCKETS = 64;
 
     void work(unsigned self);
@@ -89,6 +107,9 @@ private:
     bool steal(unsigned self, Task& task, Scratch& scratch);
     bool firstVisit(dev_t dev, ino_t ino);
 
+    // Counts a file with several hard links, found in `dir`. `path` is the one of `dir`
+    void addLink(dev_t dev, ino_t ino, uint64_t bytes, uint32_t dir, const std::string& path);
+
     static bool isSkippedFs(int fd);
 
     DirTree& tree;
@@ -96,6 +117,7 @@ private:
 
     std::vector<Queue> queues;
     std::vector<SeenBucket> seen;
+    std::vector<LinkBucket> links;
 
     // Tasks queued or being worked on. The scan is over when this reaches zero.
     std::atomic<uint64_t> pending{0};
