@@ -250,6 +250,9 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
           Used so that children can inherit their parent’s base offset and stack
           correctly inside the parent’s angular span.
 
+        - slice_sweeps:
+          Stores the sweep of each slice (keyed by full path), which is the room its children have.
+
         - slice_colors:
           Stores the computed color and text color for each slice (keyed by full path).
           Allows child entries to derive their color from their parent’s color
@@ -262,6 +265,7 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
         */
         std::map<std::string, double> layer_offsets_per_parent;
         std::map<std::string, double> slice_offsets;
+        std::map<std::string, double> slice_sweeps;
 
         std::map<std::pair<int, std::string>, int> color_indexes_per_parent;
         std::map<std::string, std::pair<Color, Color>> slice_colors;
@@ -341,6 +345,20 @@ void BonsaiPie::worker(ScreenInteractive* screen, std::shared_ptr<AppData::Bonsa
             if(occupancy < cfg.CHART_MAX_SIZE_THRESHOLD_PERCENTAGE && !forced_slices.count(&entry)) {
                 continue;
             }
+
+            /* Hard links:
+            - They are only counted in one directory, so the files of a directory can add up to more than its size
+            - Slices that don't fit in their parent (or in the whole ring) are left out, instead of being drawn over other ones
+            - Entries are sorted (directories first, then by size), so these are the last ones
+            */
+            const std::string slice_parent = entry.depth == 0 ? current_path.string() : entry.path.parent_path().string();
+            const double parent_sweep = entry.depth == 0 ? 360.0 : slice_sweeps[slice_parent];
+
+            if(layer_offsets_per_parent[slice_parent] + sweep > parent_sweep + 0.001) {
+                continue;
+            }
+
+            slice_sweeps[entry.path.string()] = sweep;
 
             std::array<int, 3UL> color_values = cfg.CHART_COLORS[i % cfg.CHART_COLORS.size()];
 
